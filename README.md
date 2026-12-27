@@ -6,7 +6,7 @@ Speech, transcription and embeddings for the app you are building, running on yo
 |---|---|---|---|---|
 | [local-embed](https://github.com/vinnyvinnyvinny/local-embed) | Text to embeddings, for search by meaning | `http://local-embed:9877` | 138 MB | 0.5 GB |
 | [local-speak](https://github.com/vinnyvinnyvinny/local-speak) | Text to speech | `http://local-speak:9879` | 65 MB | 1.1 GB |
-| [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:8080` | 630 MB | 3.3 GB |
+| [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:9876` | 630 MB | 3.3 GB |
 
 Use one, two or all three. Each downloads its model when it first starts. After that, they work offline.
 
@@ -23,15 +23,15 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.1:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.1:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:transcribe
 
 services:
   app:
     build: .
     environment:
       - EMBED_URL=http://local-embed:9877
-      - TRANSCRIBE_URL=http://local-transcribe:8080
+      - TRANSCRIBE_URL=http://local-transcribe:9876
     depends_on:
       local-embed: { condition: service_healthy }
       local-transcribe: { condition: service_healthy }
@@ -97,7 +97,7 @@ All three accept the same requests as OpenAI's API, so its libraries work if you
 |---|---|---|
 | Make embeddings | `http://local-embed:9877/v1` | `POST /embeddings` |
 | Speak | `http://local-speak:9879/v1` | `POST /audio/speech` |
-| Transcribe | `http://local-transcribe:8080/v1` | `POST /audio/transcriptions` |
+| Transcribe | `http://local-transcribe:9876/v1` | `POST /audio/transcriptions` |
 
 Each also has an API of its own that does more. See its README.
 
@@ -112,6 +112,8 @@ Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [
 ## Updating
 
 The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored.
+
+**From 0.1:** local-transcribe's port inside Docker is now 9876 instead of 8080. In your app, change `http://local-transcribe:8080` to `http://local-transcribe:9876`. Its address on your computer stays the same.
 
 `docker compose down` keeps the models. Adding `-v` deletes them, along with any voices you added to local-speak, and everything else your app keeps in Docker volumes.
 

@@ -17,7 +17,7 @@ services:
     environment:
       - EMBED_URL=http://local-embed:9877
       - SPEAK_URL=http://local-speak:9879
-      - TRANSCRIBE_URL=http://local-transcribe:8080
+      - TRANSCRIBE_URL=http://local-transcribe:9876
     depends_on:
       local-embed: { condition: service_healthy }
       local-speak: { condition: service_healthy }

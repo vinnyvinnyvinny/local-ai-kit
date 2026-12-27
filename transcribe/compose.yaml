@@ -1,9 +1,9 @@
-# local-transcribe: turns speech into text, at http://local-transcribe:8080.
+# local-transcribe: turns speech into text, at http://local-transcribe:9876.
 # https://github.com/vinnyvinnyvinny/local-transcribe
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:2.3.1
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.0.0
     volumes:
       - local-transcribe-data:/data
     environment:

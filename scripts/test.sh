@@ -29,7 +29,7 @@ done
 
 echo "== On their own: containers from other projects can join the network"
 docker run --rm --network "$id" node:24-bookworm-slim node -e '
-  const urls = ["http://local-embed:9877", "http://local-speak:9879", "http://local-transcribe:8080"];
+  const urls = ["http://local-embed:9877", "http://local-speak:9879", "http://local-transcribe:9876"];
   Promise.all(urls.map(async url => { if (!(await fetch(url + "/health")).ok) throw new Error(url); }))'
 
 echo "All tests passed"

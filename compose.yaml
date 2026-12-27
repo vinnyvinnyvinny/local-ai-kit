@@ -17,7 +17,7 @@ services:
   local-transcribe:
     extends: { file: transcribe/compose.yaml, service: local-transcribe }
     ports:
-      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${TRANSCRIBE_PORT:-9876}:8080"
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${TRANSCRIBE_PORT:-9876}:9876"
 
 volumes:
   local-embed-models:
