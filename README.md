@@ -5,7 +5,7 @@ Speech, transcription, embeddings and search for the app you are building, runni
 | Service | What it does | Address inside Docker | Default model | Image size |
 |---|---|---|---|---|
 | [local-embed](https://github.com/vinnyvinnyvinny/local-embed) | Text to embeddings, which capture its meaning | `http://local-embed:9877` | 138 MB | 0.5 GB |
-| [local-search](https://github.com/vinnyvinnyvinny/local-search) | Stores text and finds it by meaning | `http://local-search:9878` | Uses local-embed | 0.3 GB |
+| [local-search](https://github.com/vinnyvinnyvinny/local-search) | Stores text and finds it by meaning, and by exact names and words | `http://local-search:9878` | Uses local-embed | 0.3 GB |
 | [local-speak](https://github.com/vinnyvinnyvinny/local-speak) | Text to speech | `http://local-speak:9879` | 65 MB | 1.1 GB |
 | [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:9876` | 630 MB | 3.3 GB |
 
@@ -26,8 +26,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.4.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.4.0:transcribe
 
 services:
   app:
@@ -152,6 +152,8 @@ Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [
 ## Updating
 
 The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
+
+**From 0.3 or earlier:** local-search now counts matching words as well as meaning, which changes the order of results. To keep the old order, set `SEARCH_WORDS_WEIGHT=0`. It also updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](https://github.com/vinnyvinnyvinny/local-search#your-data) first.
 
 **From 0.1:** local-transcribe's port inside Docker is now 9876 instead of 8080. In your app, change `http://local-transcribe:8080` to `http://local-transcribe:9876`. Its address on your computer stays the same.
 
