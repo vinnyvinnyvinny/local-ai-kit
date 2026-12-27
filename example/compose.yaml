@@ -15,6 +15,8 @@ services:
     volumes:
       - ./app.mjs:/app/app.mjs:ro
     environment:
+      # Only needed if you set a key. It is empty otherwise.
+      - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
       - SEARCH_URL=http://local-search:9878
       - SPEAK_URL=http://local-speak:9879
       - TRANSCRIBE_URL=http://local-transcribe:9876

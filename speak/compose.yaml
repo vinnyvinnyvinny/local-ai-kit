@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    image: ghcr.io/vinnyvinnyvinny/local-speak:1.5.0
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.6.0
     # 0 turns it off.
     scale: ${SPEAK_COPIES:-1}
     volumes:
@@ -19,6 +19,7 @@ services:
       - SPEAK_SUPERTONIC_STEPS=${SPEAK_SUPERTONIC_STEPS:-}
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.

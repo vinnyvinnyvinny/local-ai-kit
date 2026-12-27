@@ -8,7 +8,7 @@ include:
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.2.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.3.0
     # 0 turns it off.
     scale: ${SEARCH_COPIES:-1}
     volumes:
@@ -16,11 +16,13 @@ services:
       - local-search-data:/data
     environment:
       - EMBED_URL=${SEARCH_EMBED_URL:-http://local-embed:9877}
+      - EMBED_API_KEY=${SEARCH_EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - SEARCH_WORDS_WEIGHT=${SEARCH_WORDS_WEIGHT:-}
       - SEARCH_SHARED_WORDS_WEIGHT=${SEARCH_SHARED_WORDS_WEIGHT:-}
       - SEARCH_MAX_REQUEST_MB=${SEARCH_MAX_REQUEST_MB:-}
       - SEARCH_MAX_IMPORT_MB=${SEARCH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
     extra_hosts:
       - "host.docker.internal:host-gateway"
