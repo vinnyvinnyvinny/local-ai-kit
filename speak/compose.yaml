@@ -4,6 +4,8 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
     image: ghcr.io/vinnyvinnyvinny/local-speak:1.5.0
+    # 0 turns it off.
+    scale: ${SPEAK_COPIES:-1}
     volumes:
       - local-speak-models:/data/models
       - local-speak-voices:/data/voices

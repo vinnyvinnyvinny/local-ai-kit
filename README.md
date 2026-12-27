@@ -92,16 +92,35 @@ networks:
 
 If you already run one of these services from its own repository, stop that copy first, or [change the port here](#settings). The kit keeps its own models, so it downloads them again.
 
-## Using a local-embed you already have
+## Turning tools off, or using your own copy
 
-local-search calls local-embed for its embeddings. An app that includes both `embed` and `search` gets one local-embed, which they share. To use one that is already running on this computer instead, set these in `.env`:
+To turn a tool off, set its number of copies to 0 in `.env`, then run `docker compose up -d`. If it is running, it is removed; its models and data are kept. Delete the line and run the command again to bring it back.
+
+| Tool | Setting |
+|---|---|
+| local-embed | `EMBED_COPIES=0` |
+| local-search | `SEARCH_COPIES=0` |
+| local-speak | `SPEAK_COPIES=0` |
+| local-transcribe | `TRANSCRIBE_COPIES=0` |
+
+This is useful when you run a tool yourself, such as while working on a new version of it. To let your copy take the place of the kit's, turn the kit's off, then connect yours to the kit's network under the same name:
 
 ```bash
-SEARCH_EMBED_URL=http://host.docker.internal:9877
-EMBED_COPIES=0
+docker network connect --alias local-speak local-ai-kit YOUR_CONTAINER
 ```
 
-The address must work from inside a container, so `localhost` won't. If your app calls local-embed itself, give it the same address. Everything that shares a local-embed waits its turn, so adding a lot of text to local-search slows down the others. local-search's README [says more](https://github.com/vinnyvinnyvinny/local-search#using-a-local-embed-you-already-have).
+Other containers then reach it at the usual address. Do this again whenever your container is recreated. If the tools are inside your app, use your app's network instead of `local-ai-kit`: `docker network ls` shows its name.
+
+**There is only one local-embed in the kit.** local-search has none inside it, and shares the kit's. A second one exists only if you also run local-search from its own `docker-compose.yml`, outside the kit. That copy has its own `.env`, so `EMBED_COPIES` there and `EMBED_COPIES` here are separate settings.
+
+local-search is the only tool that calls another one. If you only want it to use a different local-embed, you can give it the address instead:
+
+```bash
+EMBED_COPIES=0
+SEARCH_EMBED_URL=http://host.docker.internal:9877
+```
+
+The address must work from inside a container, so `localhost` won't. Everything that shares a local-embed waits its turn, so adding a lot of text to local-search slows down the others. Its README [says more](https://github.com/vinnyvinnyvinny/local-search#using-a-local-embed-you-already-have).
 
 ## Calling the services
 

@@ -46,6 +46,14 @@ for port in "$EMBED_PORT" "$SEARCH_PORT" "$SPEAK_PORT" "$TRANSCRIBE_PORT"; do
 done
 [ "$(alone ps --format '{{range .Publishers}}{{.URL}} {{end}}' | tr ' ' '\n' | sort -u | xargs)" = 127.0.0.1 ]
 
+echo "== On their own: any of them can be turned off while running, and on again"
+for tool in embed search speak transcribe; do
+  env "${tool^^}_COPIES=0" docker compose -p "$id" -f compose.yaml up -d --wait
+  [ "$(alone ps --services | sort | xargs)" = "$(printf 'local-%s\n' embed search speak transcribe | grep -vx "local-$tool" | xargs)" ]
+done
+alone up -d --wait
+[ "$(alone ps --services | wc -l)" = 4 ]
+
 echo "== On their own: containers from other projects can join the network"
 docker run --rm --network "$id" node:24-bookworm-slim node -e '
   const urls = ["http://local-embed:9877", "http://local-search:9878", "http://local-speak:9879", "http://local-transcribe:9876"];

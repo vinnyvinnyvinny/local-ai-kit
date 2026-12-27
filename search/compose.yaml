@@ -9,6 +9,8 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
     image: ghcr.io/vinnyvinnyvinny/local-search:0.1.1
+    # 0 turns it off.
+    scale: ${SEARCH_COPIES:-1}
     volumes:
       # What your app has stored. Unlike models, it can't be downloaded again.
       - local-search-data:/data

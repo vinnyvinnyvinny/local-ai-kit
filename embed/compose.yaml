@@ -5,7 +5,7 @@ services:
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
     image: ghcr.io/vinnyvinnyvinny/local-embed:1.2.0
-    # 0 leaves it out, for apps that use one already running elsewhere.
+    # 0 turns it off.
     scale: ${EMBED_COPIES:-1}
     volumes:
       - local-embed-models:/data/models
