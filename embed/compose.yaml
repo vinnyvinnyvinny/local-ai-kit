@@ -1,0 +1,23 @@
+# local-embed: turns text into embeddings, at http://local-embed:9877.
+# https://github.com/vinnyvinnyvinny/local-embed
+services:
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
+  local-embed:
+    # Pinned on purpose: a new version can change embeddings.
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.2.0
+    volumes:
+      - local-embed-models:/data/models
+    environment:
+      - EMBED_AUTO_DOWNLOAD=${EMBED_AUTO_DOWNLOAD:-true}
+      - EMBED_MODEL=${EMBED_MODEL:-nomic-embed-text-v1.5}
+      - EMBED_PREWARM=${EMBED_PREWARM:-true}
+      - EMBED_BATCH_LIMIT=${EMBED_BATCH_LIMIT:-512}
+      - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+    mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
+    memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  local-embed-models:

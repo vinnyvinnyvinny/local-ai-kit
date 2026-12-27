@@ -1,0 +1,23 @@
+# local-transcribe: turns speech into text, at http://local-transcribe:8080.
+# https://github.com/vinnyvinnyvinny/local-transcribe
+services:
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
+  local-transcribe:
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:2.3.0
+    volumes:
+      - local-transcribe-data:/data
+    environment:
+      - AUTO_DOWNLOAD=${TRANSCRIBE_AUTO_DOWNLOAD:-true}
+      - WHISPER_MODEL=${TRANSCRIBE_MODEL:-parakeet-v3}
+      - WHISPER_LANGUAGE=${TRANSCRIBE_LANGUAGE:-auto}
+      - MODEL_TTL=${TRANSCRIBE_MODEL_TTL:-0}
+      # Only for telling speakers apart.
+      - HF_TOKEN=${HF_TOKEN:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+    # Enough for every model except whisper-large, which needs about 14g.
+    mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
+    memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
+    restart: unless-stopped
+
+volumes:
+  local-transcribe-data:

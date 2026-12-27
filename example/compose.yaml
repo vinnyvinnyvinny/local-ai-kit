@@ -1,0 +1,24 @@
+# An app with all three services inside it. Try it with:
+#   docker compose run --rm app
+name: local-ai-kit-example
+
+# In your own app, include only the ones you need.
+include:
+  - ../embed/compose.yaml
+  - ../speak/compose.yaml
+  - ../transcribe/compose.yaml
+
+services:
+  app:
+    image: node:24-bookworm-slim
+    command: node /app/app.mjs
+    volumes:
+      - ./app.mjs:/app/app.mjs:ro
+    environment:
+      - EMBED_URL=http://local-embed:9877
+      - SPEAK_URL=http://local-speak:9879
+      - TRANSCRIBE_URL=http://local-transcribe:8080
+    depends_on:
+      local-embed: { condition: service_healthy }
+      local-speak: { condition: service_healthy }
+      local-transcribe: { condition: service_healthy }

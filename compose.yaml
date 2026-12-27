@@ -1,0 +1,31 @@
+# Runs the services on their own, for apps on this computer to share.
+# To put them inside your app instead, include the files this one extends: see the README.
+name: local-ai-kit
+
+services:
+  local-embed:
+    extends: { file: embed/compose.yaml, service: local-embed }
+    ports:
+      # Only this computer can connect, unless LOCAL_AI_BIND_ADDRESS is changed.
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${EMBED_PORT:-9877}:9877"
+
+  local-speak:
+    extends: { file: speak/compose.yaml, service: local-speak }
+    ports:
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${SPEAK_PORT:-9879}:9879"
+
+  local-transcribe:
+    extends: { file: transcribe/compose.yaml, service: local-transcribe }
+    ports:
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${TRANSCRIBE_PORT:-9876}:8080"
+
+volumes:
+  local-embed-models:
+  local-speak-models:
+  local-speak-voices:
+  local-transcribe-data:
+
+# A fixed name, so containers from other projects can join.
+networks:
+  default:
+    name: ${LOCAL_AI_NETWORK:-local-ai-kit}

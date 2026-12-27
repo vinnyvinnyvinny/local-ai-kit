@@ -1,0 +1,124 @@
+# local-ai-kit
+
+Speech, transcription and embeddings for the app you are building, running on your own computer. Three small services, set up to work together with Docker Compose:
+
+| Service | What it does | Address inside Docker | Default model | Image size |
+|---|---|---|---|---|
+| [local-embed](https://github.com/vinnyvinnyvinny/local-embed) | Text to embeddings, for search by meaning | `http://local-embed:9877` | 138 MB | 0.5 GB |
+| [local-speak](https://github.com/vinnyvinnyvinny/local-speak) | Text to speech | `http://local-speak:9879` | 65 MB | 1.1 GB |
+| [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:8080` | 630 MB | 3.3 GB |
+
+Use one, two or all three. Each downloads its model when it first starts. After that, they work offline.
+
+There are two ways to use them:
+
+- **[Inside your app](#inside-your-app):** they start and stop with your app, and people who install it get them too.
+- **[On their own](#on-their-own):** they run once on your computer, and several apps share them.
+
+You need Docker with Compose 2.20 or newer.
+
+## Inside your app
+
+In your app's `compose.yaml`, include the services you need:
+
+```yaml
+include:
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.0:transcribe
+
+services:
+  app:
+    build: .
+    environment:
+      - EMBED_URL=http://local-embed:9877
+      - TRANSCRIBE_URL=http://local-transcribe:8080
+    depends_on:
+      local-embed: { condition: service_healthy }
+      local-transcribe: { condition: service_healthy }
+```
+
+The folders are `embed`, `speak` and `transcribe`. Including them this way needs Git on the computer. To avoid that, copy the folders into your project and include `./embed/compose.yaml` instead.
+
+Only your app can reach the services: they open no ports on the computer.
+
+[example/](example) is a small app that uses all three. To try it:
+
+```bash
+docker compose -f example/compose.yaml run --rm app
+```
+
+To remove it afterwards, along with the models it downloaded:
+
+```bash
+docker compose -f example/compose.yaml down -v
+```
+
+### Wait for the models
+
+"Healthy" means a service is running, but its model may still be downloading. Until `GET /health` says `"model_ready": true`:
+
+- local-embed and local-speak answer with error 503.
+- local-transcribe keeps the request waiting until its model arrives.
+
+Have your app check `model_ready`, as [the example](example/app.mjs) does, or try again after a 503.
+
+## On their own
+
+```bash
+git clone https://github.com/vinnyvinnyvinny/local-ai-kit.git
+cd local-ai-kit
+docker compose up -d
+```
+
+To run only some of them, name them: `docker compose up -d local-embed local-speak`.
+
+Each has a page to try it in your browser: [local-embed](http://localhost:9877), [local-speak](http://localhost:9879) and [local-transcribe](http://localhost:9876). Apps on this computer use the same addresses.
+
+An app in another Compose project can join the services' network, then use the addresses in the table at the top:
+
+```yaml
+services:
+  app:
+    build: .
+    networks: [default, local-ai-kit]
+
+networks:
+  local-ai-kit:
+    external: true
+```
+
+If you already run one of these services from its own repository, stop that copy first, or [change the port here](#settings). The kit keeps its own models, so it downloads them again.
+
+## Calling the services
+
+All three accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They need an API key, but any will do.
+
+| To | Base URL inside Docker | Request |
+|---|---|---|
+| Make embeddings | `http://local-embed:9877/v1` | `POST /embeddings` |
+| Speak | `http://local-speak:9879/v1` | `POST /audio/speech` |
+| Transcribe | `http://local-transcribe:8080/v1` | `POST /audio/transcriptions` |
+
+Each also has an API of its own that does more. See its README.
+
+## Settings
+
+All are optional, and listed in [.env.example](.env.example). Put them in a `.env` file next to your app's compose file, or next to this one if the services run on their own.
+
+Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [local-transcribe's instructions](https://github.com/vinnyvinnyvinny/local-transcribe#speaker-diarisation-setup-one-time), but use the service name `local-transcribe` in its commands instead of `transcribe`.
+
+**There is no login.** By default, only this computer or your app can connect. Think twice before setting `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, which lets in anyone on your network.
+
+## Updating
+
+The services' versions are fixed in each release of this kit. To update, change `v0.1.0` in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored.
+
+`docker compose down` keeps the models. Adding `-v` deletes them, along with any voices you added to local-speak, and everything else your app keeps in Docker volumes.
+
+## Testing
+
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19876, 19877 and 19879, and downloads about 830 MB of models.
+
+## Licence
+
+MIT. The services and their models have licences of their own: see their repositories.

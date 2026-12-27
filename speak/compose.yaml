@@ -1,0 +1,30 @@
+# local-speak: turns text into speech, at http://local-speak:9879.
+# https://github.com/vinnyvinnyvinny/local-speak
+services:
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
+  local-speak:
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.5.0
+    volumes:
+      - local-speak-models:/data/models
+      - local-speak-voices:/data/voices
+    environment:
+      - SPEAK_AUTO_DOWNLOAD=${SPEAK_AUTO_DOWNLOAD:-true}
+      - SPEAK_MODEL=${SPEAK_MODEL:-}
+      - SPEAK_VOICE=${SPEAK_VOICE:-}
+      - SPEAK_MODEL_TTL=${SPEAK_MODEL_TTL:-}
+      - SPEAK_MAX_CHARS=${SPEAK_MAX_CHARS:-}
+      - SPEAK_THREADS=${SPEAK_THREADS:-}
+      - SPEAK_SUPERTONIC_STEPS=${SPEAK_SUPERTONIC_STEPS:-}
+      - SPEAK_CLONING=${SPEAK_CLONING:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+    mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
+    memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
+    # Clears up after the programs that models run in.
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  local-speak-models:
+  # Recordings of the voices people have added.
+  local-speak-voices:
