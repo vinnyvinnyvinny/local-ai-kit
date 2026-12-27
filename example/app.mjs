@@ -1,5 +1,5 @@
 // Asks a question out loud, writes down what it heard, and finds the note that answers it.
-const { EMBED_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
+const { SEARCH_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
 
 const NOTES = [
   'The spare key is under the blue flowerpot by the back door.',
@@ -21,10 +21,10 @@ async function waitForModel(name, url) {
   }
 }
 
-async function post(url, body) {
+async function post(url, body, method = 'POST') {
   const json = !(body instanceof FormData);
   const response = await fetch(url, {
-    method: 'POST',
+    method,
     headers: json ? { 'content-type': 'application/json' } : {},
     body: json ? JSON.stringify(body) : body,
   });
@@ -32,16 +32,8 @@ async function post(url, body) {
   return response;
 }
 
-async function embed(input, task) {
-  const response = await post(`${EMBED_URL}/v1/embeddings`, { model: 'nomic-embed-text-v1.5', input, task });
-  return (await response.json()).data.map(item => item.embedding);
-}
-
-// Embeddings have length 1, so this is their cosine similarity.
-const similarity = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
-
 await Promise.all([
-  waitForModel('local-embed', EMBED_URL),
+  waitForModel('local-embed', SEARCH_URL), // local-search says whether local-embed is ready.
   waitForModel('local-speak', SPEAK_URL),
   waitForModel('local-transcribe', TRANSCRIBE_URL),
 ]);
@@ -56,10 +48,11 @@ form.append('model', 'whisper-1');
 const { text } = await (await post(`${TRANSCRIBE_URL}/v1/audio/transcriptions`, form)).json();
 console.log(`Heard:  ${text}`);
 
-const [question] = await embed(text, 'search_query');
-const notes = await embed(NOTES, 'search_document');
-const scores = notes.map(note => similarity(question, note));
-const best = NOTES[scores.indexOf(Math.max(...scores))];
+// "wait" answers once the notes can be searched. Notes that haven't changed aren't embedded again.
+const documents = NOTES.map((note, i) => ({ id: `note-${i}`, text: note }));
+await post(`${SEARCH_URL}/collections/notes/documents`, { documents, wait: true }, 'PUT');
+const { results } = await (await post(`${SEARCH_URL}/collections/notes/search`, { query: text, limit: 1 })).json();
+const best = results[0]?.chunk;
 console.log(`Answer: ${best}`);
 
 if (best !== EXPECTED) {

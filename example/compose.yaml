@@ -1,10 +1,10 @@
-# An app with all three services inside it. Try it with:
+# An app with all the services inside it. Try it with:
 #   docker compose run --rm app
 name: local-ai-kit-example
 
 # In your own app, include only the ones you need.
 include:
-  - ../embed/compose.yaml
+  - ../search/compose.yaml # Brings local-embed with it.
   - ../speak/compose.yaml
   - ../transcribe/compose.yaml
 
@@ -15,10 +15,10 @@ services:
     volumes:
       - ./app.mjs:/app/app.mjs:ro
     environment:
-      - EMBED_URL=http://local-embed:9877
+      - SEARCH_URL=http://local-search:9878
       - SPEAK_URL=http://local-speak:9879
       - TRANSCRIBE_URL=http://local-transcribe:9876
     depends_on:
-      local-embed: { condition: service_healthy }
+      local-search: { condition: service_healthy }
       local-speak: { condition: service_healthy }
       local-transcribe: { condition: service_healthy }

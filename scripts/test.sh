@@ -6,12 +6,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 id="local-ai-kit-test-$$"
-export LOCAL_AI_NETWORK="$id" EMBED_PORT=19877 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
+export LOCAL_AI_NETWORK="$id" EMBED_PORT=19877 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 app() { docker compose -p "$id-app" -f example/compose.yaml "$@"; }
 alone() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; exit $code' EXIT
 
-echo "== Inside an app: models arrive by themselves, and all three work together"
+echo "== Inside an app: models arrive by themselves, and all four work together"
 app run --rm app
 
 echo "== On their own: one service can run without the others"
@@ -19,9 +19,13 @@ export EMBED_AUTO_DOWNLOAD=false SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNL
 alone up -d --wait local-embed
 [ "$(alone ps --services)" = local-embed ]
 
-echo "== On their own: all three, for this computer only"
+echo "== On their own: local-search brings local-embed with it"
+alone up -d --wait local-search
+[ "$(alone ps --services | sort | xargs)" = "local-embed local-search" ]
+
+echo "== On their own: all four, for this computer only"
 alone up -d --wait
-for port in "$EMBED_PORT" "$SPEAK_PORT" "$TRANSCRIBE_PORT"; do
+for port in "$EMBED_PORT" "$SEARCH_PORT" "$SPEAK_PORT" "$TRANSCRIBE_PORT"; do
   # Downloads are off, so a model here would mean the setting was ignored.
   curl -fsS "http://localhost:$port/health" | grep -q '"model_ready":false'
 done
@@ -29,7 +33,7 @@ done
 
 echo "== On their own: containers from other projects can join the network"
 docker run --rm --network "$id" node:24-bookworm-slim node -e '
-  const urls = ["http://local-embed:9877", "http://local-speak:9879", "http://local-transcribe:9876"];
+  const urls = ["http://local-embed:9877", "http://local-search:9878", "http://local-speak:9879", "http://local-transcribe:9876"];
   Promise.all(urls.map(async url => { if (!(await fetch(url + "/health")).ok) throw new Error(url); }))'
 
 echo "All tests passed"
