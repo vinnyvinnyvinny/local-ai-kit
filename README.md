@@ -1,14 +1,17 @@
 # local-ai-kit
 
-Speech, transcription and embeddings for the app you are building, running on your own computer. Three small services, set up to work together with Docker Compose:
+Speech, transcription, embeddings and search for the app you are building, running on your own computer. Four small services, set up to work together with Docker Compose:
 
 | Service | What it does | Address inside Docker | Default model | Image size |
 |---|---|---|---|---|
-| [local-embed](https://github.com/vinnyvinnyvinny/local-embed) | Text to embeddings, for search by meaning | `http://local-embed:9877` | 138 MB | 0.5 GB |
+| [local-embed](https://github.com/vinnyvinnyvinny/local-embed) | Text to embeddings, which capture its meaning | `http://local-embed:9877` | 138 MB | 0.5 GB |
+| [local-search](https://github.com/vinnyvinnyvinny/local-search) | Stores text and finds it by meaning | `http://local-search:9878` | Uses local-embed | 0.3 GB |
 | [local-speak](https://github.com/vinnyvinnyvinny/local-speak) | Text to speech | `http://local-speak:9879` | 65 MB | 1.1 GB |
 | [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:9876` | 630 MB | 3.3 GB |
 
-Use one, two or all three. Each downloads its model when it first starts. After that, they work offline.
+Use any of them, or all four. Models are downloaded when a service first starts. After that, they work offline.
+
+For search, you only need local-search: it brings local-embed with it. Use local-embed directly if you want to store and compare embeddings yourself.
 
 There are two ways to use them:
 
@@ -23,8 +26,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:transcribe
 
 services:
   app:
@@ -37,11 +40,11 @@ services:
       local-transcribe: { condition: service_healthy }
 ```
 
-The folders are `embed`, `speak` and `transcribe`. Including them this way needs Git on the computer. To avoid that, copy the folders into your project and include `./embed/compose.yaml` instead.
+The folders are `embed`, `search`, `speak` and `transcribe`. `search` includes `embed`, so copy both if you copy it. Including them this way needs Git on the computer. To avoid that, copy the folders into your project and include `./embed/compose.yaml` instead.
 
 Only your app can reach the services: they open no ports on the computer.
 
-[example/](example) is a small app that uses all three. To try it:
+[example/](example) is a small app that uses them all. To try it:
 
 ```bash
 docker compose -f example/compose.yaml run --rm app
@@ -57,7 +60,7 @@ docker compose -f example/compose.yaml down -v
 
 "Healthy" means a service is running, but its model may still be downloading. Until `GET /health` says `"model_ready": true`:
 
-- local-embed and local-speak answer with error 503.
+- local-embed, local-search and local-speak answer with error 503. Text sent to local-search is kept, and becomes searchable later.
 - local-transcribe keeps the request waiting until its model arrives.
 
 Have your app check `model_ready`, as [the example](example/app.mjs) does, or try again after a 503.
@@ -72,7 +75,7 @@ docker compose up -d
 
 To run only some of them, name them: `docker compose up -d local-embed local-speak`.
 
-Each has a page to try it in your browser: [local-embed](http://localhost:9877), [local-speak](http://localhost:9879) and [local-transcribe](http://localhost:9876). Apps on this computer use the same addresses.
+Each has a page to try it in your browser: [local-embed](http://localhost:9877), [local-search](http://localhost:9878), [local-speak](http://localhost:9879) and [local-transcribe](http://localhost:9876). Apps on this computer use the same addresses.
 
 An app in another Compose project can join the services' network, then use the addresses in the table at the top:
 
@@ -89,9 +92,39 @@ networks:
 
 If you already run one of these services from its own repository, stop that copy first, or [change the port here](#settings). The kit keeps its own models, so it downloads them again.
 
+## Turning tools off, or using your own copy
+
+To turn a tool off, set its number of copies to 0 in `.env`, then run `docker compose up -d`. If it is running, it is removed; its models and data are kept. Delete the line and run the command again to bring it back.
+
+| Tool | Setting |
+|---|---|
+| local-embed | `EMBED_COPIES=0` |
+| local-search | `SEARCH_COPIES=0` |
+| local-speak | `SPEAK_COPIES=0` |
+| local-transcribe | `TRANSCRIBE_COPIES=0` |
+
+This is useful when you run a tool yourself, such as while working on a new version of it. To let your copy take the place of the kit's, turn the kit's off, then connect yours to the kit's network under the same name:
+
+```bash
+docker network connect --alias local-speak local-ai-kit YOUR_CONTAINER
+```
+
+Other containers then reach it at the usual address. Do this again whenever your container is recreated. If the tools are inside your app, use your app's network instead of `local-ai-kit`: `docker network ls` shows its name.
+
+**There is only one local-embed in the kit.** local-search has none inside it, and shares the kit's. A second one exists only if you also run local-search from its own `docker-compose.yml`, outside the kit. That copy has its own `.env`, so `EMBED_COPIES` there and `EMBED_COPIES` here are separate settings.
+
+local-search is the only tool that calls another one. If you only want it to use a different local-embed, you can give it the address instead:
+
+```bash
+EMBED_COPIES=0
+SEARCH_EMBED_URL=http://host.docker.internal:9877
+```
+
+The address must work from inside a container, so `localhost` won't. Everything that shares a local-embed waits its turn, so adding a lot of text to local-search slows down the others. Its README [says more](https://github.com/vinnyvinnyvinny/local-search#using-a-local-embed-you-already-have).
+
 ## Calling the services
 
-All three accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They need an API key, but any will do.
+All but local-search accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They need an API key, but any will do.
 
 | To | Base URL inside Docker | Request |
 |---|---|---|
@@ -99,7 +132,14 @@ All three accept the same requests as OpenAI's API, so its libraries work if you
 | Speak | `http://local-speak:9879/v1` | `POST /audio/speech` |
 | Transcribe | `http://local-transcribe:9876/v1` | `POST /audio/transcriptions` |
 
-Each also has an API of its own that does more. See its README.
+local-search has [its own API](https://github.com/vinnyvinnyvinny/local-search/blob/main/API.md). To add text, then find it:
+
+| To | Request | Body |
+|---|---|---|
+| Add | `PUT http://local-search:9878/collections/notes/documents` | `{"documents": [{"id": "bins", "text": "Bins go out on Tuesday."}]}` |
+| Find | `POST http://local-search:9878/collections/notes/search` | `{"query": "When is rubbish day?"}` |
+
+The others also have APIs of their own that do more. See their READMEs.
 
 ## Settings
 
@@ -111,15 +151,15 @@ Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [
 
 ## Updating
 
-The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored.
+The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
 
 **From 0.1:** local-transcribe's port inside Docker is now 9876 instead of 8080. In your app, change `http://local-transcribe:8080` to `http://local-transcribe:9876`. Its address on your computer stays the same.
 
-`docker compose down` keeps the models. Adding `-v` deletes them, along with any voices you added to local-speak, and everything else your app keeps in Docker volumes.
+`docker compose down` keeps the models and your data. **Adding `-v` deletes them, including everything stored in local-search,** any voices you added to local-speak, and everything else your app keeps in Docker volumes.
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19876, 19877 and 19879, and downloads about 830 MB of models.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19876 to 19879, and downloads about 970 MB of models.
 
 ## Licence
 

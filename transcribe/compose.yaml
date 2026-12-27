@@ -4,6 +4,8 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
     image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.0.0
+    # 0 turns it off.
+    scale: ${TRANSCRIBE_COPIES:-1}
     volumes:
       - local-transcribe-data:/data
     environment:

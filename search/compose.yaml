@@ -1,0 +1,34 @@
+# local-search: stores text and finds it by meaning, at http://local-search:9878.
+# https://github.com/vinnyvinnyvinny/local-search
+# It needs local-embed, so this includes it. To use one that is already running instead, set
+# SEARCH_EMBED_URL and EMBED_COPIES=0: see the README.
+include:
+  - ../embed/compose.yaml
+
+services:
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
+  local-search:
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.1.1
+    # 0 turns it off.
+    scale: ${SEARCH_COPIES:-1}
+    volumes:
+      # What your app has stored. Unlike models, it can't be downloaded again.
+      - local-search-data:/data
+    environment:
+      - EMBED_URL=${SEARCH_EMBED_URL:-http://local-embed:9877}
+      - SEARCH_SHARED_WORDS_WEIGHT=${SEARCH_SHARED_WORDS_WEIGHT:-}
+      - SEARCH_MAX_REQUEST_MB=${SEARCH_MAX_REQUEST_MB:-}
+      - SEARCH_MAX_IMPORT_MB=${SEARCH_MAX_IMPORT_MB:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+    # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: ${SEARCH_MEMORY_LIMIT:-1g}
+    memswap_limit: ${SEARCH_MEMORY_LIMIT:-1g}
+    depends_on:
+      - local-embed
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  local-search-data:
