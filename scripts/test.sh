@@ -11,8 +11,8 @@ app() { docker compose -p "$id-app" -f example/compose.yaml "$@"; }
 alone() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; docker rm -f -v "$id-shared" >/dev/null 2>&1; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; exit $code' EXIT
 
-echo "== Inside an app: models arrive by themselves, and all four work together"
-app run --rm app
+echo "== Inside an app: models arrive by themselves, and all four work together, with a key"
+LOCAL_AI_API_KEY=test-key app run --rm app
 
 echo "== On their own: one service can run without the others"
 export EMBED_AUTO_DOWNLOAD=false SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
@@ -45,6 +45,13 @@ for port in "$EMBED_PORT" "$SEARCH_PORT" "$SPEAK_PORT" "$TRANSCRIBE_PORT"; do
   curl -fsS "http://localhost:$port/health" | grep -q '"model_ready":false'
 done
 [ "$(alone ps --format '{{range .Publishers}}{{.URL}} {{end}}' | tr ' ' '\n' | sort -u | xargs)" = 127.0.0.1 ]
+
+echo "== On their own: with a key, only requests that send it are answered"
+LOCAL_AI_API_KEY=test-key alone up -d --wait
+for address in "$EMBED_PORT/models" "$SEARCH_PORT/collections" "$SPEAK_PORT/models" "$TRANSCRIBE_PORT/models"; do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$address")" = 401 ]
+  curl -fsS "http://localhost:$address" -H 'authorization: Bearer test-key' >/dev/null
+done
 
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed search speak transcribe; do

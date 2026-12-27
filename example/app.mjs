@@ -1,5 +1,5 @@
 // Asks a question out loud, writes down what it heard, and finds the note that answers it.
-const { SEARCH_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
+const { LOCAL_AI_API_KEY, SEARCH_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
 
 const NOTES = [
   'The spare key is under the blue flowerpot by the back door.',
@@ -25,7 +25,10 @@ async function post(url, body, method = 'POST') {
   const json = !(body instanceof FormData);
   const response = await fetch(url, {
     method,
-    headers: json ? { 'content-type': 'application/json' } : {},
+    headers: {
+      ...(json && { 'content-type': 'application/json' }),
+      ...(LOCAL_AI_API_KEY && { authorization: `Bearer ${LOCAL_AI_API_KEY}` }),
+    },
     body: json ? JSON.stringify(body) : body,
   });
   if (!response.ok) throw new Error(`${url} answered ${response.status}: ${await response.text()}`);

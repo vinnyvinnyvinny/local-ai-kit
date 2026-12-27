@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.0.0
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.1.0
     # 0 turns it off.
     scale: ${TRANSCRIBE_COPIES:-1}
     volumes:
@@ -16,6 +16,7 @@ services:
       # Only for telling speakers apart.
       - HF_TOKEN=${HF_TOKEN:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
     # Enough for every model except whisper-large, which needs about 14g.
     mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
     memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}

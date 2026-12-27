@@ -26,8 +26,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.4.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.4.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.5.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.5.0:transcribe
 
 services:
   app:
@@ -124,7 +124,7 @@ The address must work from inside a container, so `localhost` won't. Everything 
 
 ## Calling the services
 
-All but local-search accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They need an API key, but any will do.
+All but local-search accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They insist on an API key: any will do, unless you [set one](#api-key).
 
 | To | Base URL inside Docker | Request |
 |---|---|---|
@@ -147,11 +147,31 @@ All are optional, and listed in [.env.example](.env.example). Put them in a `.en
 
 Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [local-transcribe's instructions](https://github.com/vinnyvinnyvinny/local-transcribe#speaker-diarisation-setup-one-time), but use the service name `local-transcribe` in its commands instead of `transcribe`.
 
-**There is no login.** By default, only this computer or your app can connect. Think twice before setting `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, which lets in anyone on your network.
+### API key
+
+By default, only this computer or your app can connect, and no key is needed. `LOCAL_AI_BIND_ADDRESS=0.0.0.0` lets in anyone on your network, so set a key as well. Make one:
+
+```bash
+openssl rand -hex 32
+```
+
+Put it in `.env` as `LOCAL_AI_API_KEY=...` and run `docker compose up -d`. All the services then need it, and local-search sends it to local-embed by itself. Your app must send it with every request except `GET /health`:
+
+```
+Authorization: Bearer YOUR_KEY
+```
+
+- OpenAI's libraries send it this way if you give it to them as their API key. The browser pages ask for it.
+- To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](example/compose.yaml) does.
+- There is one key for everything: whoever has it can use every service, and read all that is stored.
+- **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
+- If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
 
 ## Updating
 
 The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
+
+**To use an API key,** you need 0.5 or later. Earlier versions ignore it, and stay open.
 
 **From 0.3 or earlier:** local-search now counts matching words as well as meaning, which changes the order of results. To keep the old order, set `SEARCH_WORDS_WEIGHT=0`. It also updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](https://github.com/vinnyvinnyvinny/local-search#your-data) first.
 
