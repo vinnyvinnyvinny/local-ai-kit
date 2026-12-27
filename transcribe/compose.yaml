@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:2.3.0
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:2.3.1
     volumes:
       - local-transcribe-data:/data
     environment:

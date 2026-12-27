@@ -23,8 +23,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.1:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.1.1:transcribe
 
 services:
   app:
@@ -111,7 +111,7 @@ Telling speakers apart needs a Hugging Face token and a one-time setup. Follow [
 
 ## Updating
 
-The services' versions are fixed in each release of this kit. To update, change `v0.1.0` in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored.
+The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored.
 
 `docker compose down` keeps the models. Adding `-v` deletes them, along with any voices you added to local-speak, and everything else your app keeps in Docker volumes.
 
