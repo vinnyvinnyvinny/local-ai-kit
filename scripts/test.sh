@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests both ways of using the services, with containers and storage of its own, which it
-# removes afterwards. The first part downloads about 830 MB of models.
+# removes afterwards. It downloads about 970 MB of models, 830 MB of them in the first part.
 # Usage: scripts/test.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ id="local-ai-kit-test-$$"
 export LOCAL_AI_NETWORK="$id" EMBED_PORT=19877 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 app() { docker compose -p "$id-app" -f example/compose.yaml "$@"; }
 alone() { docker compose -p "$id" -f compose.yaml "$@"; }
-trap 'code=$?; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; exit $code' EXIT
+trap 'code=$?; docker rm -f -v "$id-shared" >/dev/null 2>&1; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; exit $code' EXIT
 
 echo "== Inside an app: models arrive by themselves, and all four work together"
 app run --rm app
@@ -22,6 +22,21 @@ alone up -d --wait local-embed
 echo "== On their own: local-search brings local-embed with it"
 alone up -d --wait local-search
 [ "$(alone ps --services | sort | xargs)" = "local-embed local-search" ]
+
+echo "== On their own: local-search can use a local-embed that is already running"
+alone down -t 5
+export SEARCH_EMBED_URL=http://shared-embed:9877 EMBED_COPIES=0
+alone up -d --wait local-search
+[ "$(alone ps --services | xargs)" = local-search ]
+image=$(sed -n 's/^ *image: //p' embed/compose.yaml)
+docker run -d --name "$id-shared" --network "$id" --network-alias shared-embed -e ALLOWED_HOSTS=shared-embed -e EMBED_AUTO_DOWNLOAD=true "$image" >/dev/null
+for _ in $(seq 300); do
+  curl -fsS "http://localhost:$SEARCH_PORT/health" | grep -q '"model_ready":true' && break
+  sleep 1
+done
+curl -fsS "http://localhost:$SEARCH_PORT/health" | grep -q '"model_ready":true'
+docker rm -f -v "$id-shared" >/dev/null
+unset SEARCH_EMBED_URL EMBED_COPIES
 
 echo "== On their own: all four, for this computer only"
 alone up -d --wait

@@ -26,8 +26,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.2.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.3.0:transcribe
 
 services:
   app:
@@ -92,6 +92,17 @@ networks:
 
 If you already run one of these services from its own repository, stop that copy first, or [change the port here](#settings). The kit keeps its own models, so it downloads them again.
 
+## Using a local-embed you already have
+
+local-search calls local-embed for its embeddings. An app that includes both `embed` and `search` gets one local-embed, which they share. To use one that is already running on this computer instead, set these in `.env`:
+
+```bash
+SEARCH_EMBED_URL=http://host.docker.internal:9877
+EMBED_COPIES=0
+```
+
+The address must work from inside a container, so `localhost` won't. If your app calls local-embed itself, give it the same address. Everything that shares a local-embed waits its turn, so adding a lot of text to local-search slows down the others. local-search's README [says more](https://github.com/vinnyvinnyvinny/local-search#using-a-local-embed-you-already-have).
+
 ## Calling the services
 
 All but local-search accept the same requests as OpenAI's API, so its libraries work if you change the base URL. They need an API key, but any will do.
@@ -129,7 +140,7 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19876 to 19879, and downloads about 830 MB of models.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19876 to 19879, and downloads about 970 MB of models.
 
 ## Licence
 
