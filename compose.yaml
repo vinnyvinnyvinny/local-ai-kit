@@ -15,7 +15,7 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
-    image: ghcr.io/vinnyvinnyvinny/local-embed:1.4.0
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.5.0
     # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
     pull_policy: ${EMBED_PULL:-missing}
@@ -29,6 +29,7 @@ services:
       - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - READ_API_KEY=${EMBED_READ_API_KEY:-}
     mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
     memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s
@@ -98,7 +99,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-speak
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    image: ghcr.io/vinnyvinnyvinny/local-speak:1.6.1
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.7.0
     # 0 turns it off. Also set SPEAK_PULL=never to skip downloading its image.
     scale: ${SPEAK_COPIES:-1}
     pull_policy: ${SPEAK_PULL:-missing}
@@ -116,6 +117,7 @@ services:
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - READ_API_KEY=${SPEAK_READ_API_KEY:-}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.
@@ -129,7 +131,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-transcribe
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.2.0
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.3.0
     # 0 turns it off. Also set TRANSCRIBE_PULL=never to skip downloading its image.
     scale: ${TRANSCRIBE_COPIES:-1}
     pull_policy: ${TRANSCRIBE_PULL:-missing}
@@ -144,6 +146,7 @@ services:
       - HF_TOKEN=${HF_TOKEN:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - READ_API_KEY=${TRANSCRIBE_READ_API_KEY:-}
     # Enough for every model except whisper-large, which needs about 14g.
     mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
     memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}

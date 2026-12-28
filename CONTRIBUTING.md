@@ -11,7 +11,7 @@ The tools have repositories of their own. [CONVENTIONS.md](CONVENTIONS.md) has t
 ## Releases
 
 1. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them.
-2. Publish a release on GitHub, with a tag such as `v0.13.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
+2. Publish a release on GitHub, with a tag such as `v0.14.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
 
 ## Tests
 

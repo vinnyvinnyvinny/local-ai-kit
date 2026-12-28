@@ -149,9 +149,21 @@ LOCAL_AI_READ_API_KEY=read-only-key
 
 - It can search, ask questions, list and export. Anything else answers `403`, with the code `read_only_key`.
 - **It can read everything that is stored.** It protects against damage, not against seeing things.
-- The other three tools store none of your app's data, and don't accept it.
 - For one of its own, use `GRAPH_READ_API_KEY` or `SEARCH_READ_API_KEY`. Empty means none.
 - **It needs a main key.** local-graph and local-search don't start with only this one, because anyone could then make changes without a key. So if you turn off the main key for one of them, such as `GRAPH_API_KEY=`, turn this off there too: `GRAPH_READ_API_KEY=`.
+
+**The other three tools** can have one too, for people and apps that should use a tool, but not change its models or voices. They don't use the shared one, so set each that you want:
+
+```text
+EMBED_READ_API_KEY=read-only-key
+SPEAK_READ_API_KEY=read-only-key
+TRANSCRIBE_READ_API_KEY=read-only-key
+```
+
+- They can be the same as `LOCAL_AI_READ_API_KEY`, so that one key works everywhere.
+- Each needs a main key as well: `LOCAL_AI_API_KEY`, or the tool's own. If the main key is turned off, as in `SPEAK_API_KEY=`, the tool doesn't start with only this one.
+- With this key, local-transcribe only uses models that are already downloaded.
+- The browser pages work with it, and hide what it can't do.
 
 ## Apps in other Compose projects
 

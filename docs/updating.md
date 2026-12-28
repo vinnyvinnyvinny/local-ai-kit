@@ -23,7 +23,7 @@ A new version of local-embed can change embeddings: its [changelog](https://gith
 docker compose -p local-ai-kit-demo down -v
 ```
 
-**To use [a key for each tool](settings.md#a-key-for-each-tool), or [a read-only key](settings.md#a-read-only-key),** you need 0.12 or later. Earlier versions ignore them, so a tool that has only a key of its own stays open.
+**To use [a key for each tool](settings.md#a-key-for-each-tool), or [a read-only key](settings.md#a-read-only-key),** you need 0.12 or later. Earlier versions ignore them, so a tool that has only a key of its own stays open. For a read-only key in local-embed, local-speak or local-transcribe, you need 0.13 or later.
 
 **To run the kit from `compose.yaml` alone,** you need 0.9 or later.
 
