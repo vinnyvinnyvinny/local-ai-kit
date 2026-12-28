@@ -1,0 +1,42 @@
+{
+  "notes": [
+    "If Green Farm can't deliver, ring Hill Dairy before 4 pm. They can bring eggs and milk the next morning, but charge 10% more.",
+    "If the coffee machine shows error 5, switch it off, wait two minutes, then switch it on again. If that doesn't work, call Rosa.",
+    "The coffee machine needs descaling on the first Monday of each month. It takes 40 minutes, and no hot drinks can be made while it runs.",
+    "Someone with a nut allergy can have anything except the carrot cake, which is made with walnuts.",
+    "Flour is kept in the dry store, on the bottom shelf. Order more when there are fewer than three bags.",
+    "The oven runs hot. Set it 10 degrees lower than the recipe says.",
+    "On Saturdays, start the scones at 7 am. They sell out by 11.",
+    "The bins go out on Tuesday evening. Glass is collected every other week.",
+    "Leftover bread goes to the food bank on Victoria Road on Friday afternoons.",
+    "The card reader loses its connection when it rains. Move it closer to the window, then restart it."
+  ],
+  "links": [
+    "Green Farm > supplies > eggs",
+    "Green Farm > supplies > milk",
+    "Green Farm > supplies > butter",
+    "City Mill > supplies > flour",
+    "eggs > used in > pancakes",
+    "eggs > used in > omelette",
+    "eggs > used in > carrot cake",
+    "milk > used in > pancakes",
+    "milk > used in > latte",
+    "flour > used in > pancakes",
+    "flour > used in > scones",
+    "flour > used in > carrot cake",
+    "butter > used in > scones",
+    "walnuts > used in > carrot cake",
+    "coffee machine > makes > latte",
+    "coffee machine > makes > espresso",
+    "oven > bakes > scones",
+    "oven > bakes > carrot cake",
+    "Rosa > repairs > coffee machine",
+    "Tom > repairs > oven"
+  ],
+  "questions": [
+    "Green Farm can't deliver tomorrow. What can't we make, and what should I do?",
+    "The coffee machine shows error five. What should I do?",
+    "A customer has a nut allergy. Which dish should they avoid?",
+    "What time do we close on Sunday?"
+  ]
+}

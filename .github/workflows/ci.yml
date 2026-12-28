@@ -14,8 +14,9 @@ jobs:
       matrix:
         # Intel/AMD and ARM
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        script: [test.sh, test-demo.sh]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: scripts/test.sh
+      - run: scripts/${{ matrix.script }}
