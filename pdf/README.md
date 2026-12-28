@@ -71,13 +71,13 @@ services:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.10.0:pdf
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.10.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.11.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.11.0:search
 ```
 
 ## Share it between apps
 
-If you [run the kit on its own](../README.md#on-their-own), one setting in its `.env` starts Xberg with the other services, after `docker compose up -d`:
+If you [run the kit on its own](../docs/README.md#1-start-the-services), one setting in its `.env` starts Xberg with the other services, after `docker compose up -d`:
 
 ```bash
 COMPOSE_PROFILES=documents
