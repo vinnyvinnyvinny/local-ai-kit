@@ -1,6 +1,6 @@
-# Searching PDFs and Word files
+# The document reader: text from PDFs and Word files
 
-local-search takes plain text. To ask questions about PDFs or Word files, something has to read them first. This guide uses [Xberg](https://github.com/xberg-io/xberg), a free tool (MIT licence) that runs on your own computer and doesn't need a graphics card.
+local-search takes plain text. To ask questions about PDFs or Word files (`.docx`), something has to read them first. This guide uses [Xberg](https://github.com/xberg-io/xberg), a free tool (MIT licence) that runs on your own computer and doesn't need a graphics card.
 
 **Xberg isn't part of local-ai-kit.** It is made by others and changes quickly, so this uses a fixed version, 1.5.5, tested on 23 public documents. The steps for scans were tested on whole files of 121 and 450 pages.
 

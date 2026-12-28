@@ -30,6 +30,8 @@ Use any of them, or all five. Models are downloaded when a service first starts.
 
 For search, you only need local-search: it brings local-embed with it. Use local-embed directly if you want to store and compare embeddings yourself.
 
+**New here? Follow [Getting started](docs/README.md),** which goes from installing to a working app in a few steps. Then there is a guide for each tool, with code to copy: [local-embed](docs/embed.md), [local-graph](docs/graph.md), [local-search](docs/search.md), [local-speak](docs/speak.md), [local-transcribe](docs/transcribe.md) and [the document reader](pdf/README.md).
+
 To see them work together first, [try the demo](#try-the-demo).
 
 There are two ways to use them:
@@ -259,7 +261,7 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed. `scripts/test-docs.sh` runs the commands and code in [the guides](docs/README.md). It needs ports 19875 to 19879, and downloads about 970 MB of models.
 
 ## Licence
 
