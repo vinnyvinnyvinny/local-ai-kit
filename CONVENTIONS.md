@@ -29,6 +29,7 @@ local-graph and local-search.
 | `complete` is `true` only if an answer has everything that matches | ✓ |
 | If `complete` is `false`, `stopped_by` says why, such as `limit`. If it is `true`, there is no `stopped_by` | ✓ |
 | `limit` is the most results to return | ✓ |
+| `POST …/list` lists what is stored. `match` is part of an id, name or text, `total` counts every match, and `next` goes in `after` to carry on | |
 | `filter` picks by `labels`. Every label given must match, and in lists, one item in common is enough | ✓ |
 | A field it doesn't know is refused: `400`, `invalid_request` | ✓ |
 | A collection that doesn't exist: `404`, `unknown_collection` | ✓ |
