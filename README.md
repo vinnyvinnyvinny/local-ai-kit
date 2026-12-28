@@ -38,8 +38,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.6.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.6.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.6.1:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.6.1:transcribe
 
 services:
   app:
