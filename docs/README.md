@@ -31,7 +31,7 @@ You don't need a graphics card, an account or an API key. Intel, AMD and ARM pro
 <!-- not run by the test -->
 ```bash
 mkdir local-ai-kit && cd local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/compose.yaml
+curl -fLO https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/compose.yaml
 docker compose up -d
 ```
 
@@ -48,7 +48,7 @@ Settings go in a file called `.env`, next to `compose.yaml`. This downloads one 
 
 <!-- not run by the test -->
 ```bash
-curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/.env.example
+curl -fL -o .env https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/env.example
 ```
 
 Remove the `#` in front of the ones you want, then run `docker compose up -d` again. For example:

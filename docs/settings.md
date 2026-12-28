@@ -5,7 +5,7 @@ All settings are optional, and work the same way:
 1. Download [the list of settings](../.env.example) into the folder with your `compose.yaml`, as a file called `.env`. If you have a `.env` already, copy the lines you need instead:
 
    ```bash
-   curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/.env.example
+   curl -fL -o .env https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/env.example
    ```
 
 2. Remove the `#` in front of the ones you want, and change them.

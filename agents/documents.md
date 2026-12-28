@@ -123,7 +123,7 @@ When a file changes, delete its old pages first. If it now has fewer, the extra 
 
 ## From a container
 
-`http://localhost:9873` doesn't work there, and the `local-ai-kit` network doesn't include it. The simplest way is to run `read_file.py` on the computer itself, or ask the person to. Otherwise, follow [Share it between apps](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/pdf/README.md), which is also the guide for using it in an app.
+`http://localhost:9873` doesn't work there, and the `local-ai-kit` network doesn't include it. The simplest way is to run `read_file.py` on the computer itself, or ask the person to. Otherwise, follow [Share it between apps](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/pdf/README.md), which is also the guide for using it in an app.
 
 ## Remove it
 

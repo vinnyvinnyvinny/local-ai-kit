@@ -8,6 +8,11 @@ node scripts/build-compose.mjs
 
 The tools have repositories of their own. [CONVENTIONS.md](CONVENTIONS.md) has the rules they share.
 
+## Releases
+
+1. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them.
+2. Publish a release on GitHub, with a tag such as `v0.12.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
+
 ## Tests
 
 Each uses containers and storage of its own, which it removes afterwards, and ports 19870 to 19879. So run one at a time. GitHub runs them all for every pull request:

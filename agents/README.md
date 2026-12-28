@@ -63,7 +63,7 @@ Choose a folder that will stay, such as `~/local-ai-kit`, not a temporary one. T
 <!-- not run by the test -->
 ```bash
 mkdir -p ~/local-ai-kit && cd ~/local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/compose.yaml
+curl -fLO https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/compose.yaml
 docker compose up -d local-search
 ```
 
@@ -156,7 +156,7 @@ curl http://localhost:9878/collections -H "Authorization: Bearer $LOCAL_AI_API_K
 
 ## Settings
 
-Settings go in `.env`, next to `compose.yaml`. Run the same `docker compose up -d` command again to apply them. [Every setting is listed here](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/.env.example). If `.env` exists already, change only the lines you need.
+Settings go in `.env`, next to `compose.yaml`. Run the same `docker compose up -d` command again to apply them. [Every setting is listed here](https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/env.example): read it with `curl -fsSL`. If `.env` exists already, change only the lines you need.
 
 To let other devices connect, set both of these. Make the key with `openssl rand -hex 32`. It isn't encrypted on its way, so only do this on a network the person trusts:
 
@@ -202,4 +202,4 @@ services:
 - `docker compose down -v` in the app's folder deletes what they stored.
 - Web pages can't call the tools. Call them from the app's server.
 
-[A small app that uses all five](https://github.com/vinnyvinnyvinny/local-ai-kit/tree/v0.11.0/example) shows it working, and [the guide to updating](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/docs/updating.md) says how to move to a new version.
+[A small app that uses all five](https://github.com/vinnyvinnyvinny/local-ai-kit/tree/main/example) shows it working, and [the guide to updating](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/updating.md) says how to move to a new version.

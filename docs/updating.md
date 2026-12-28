@@ -4,11 +4,11 @@ The tools' versions are fixed in each release of this kit. [The release notes](h
 
 <!-- not run by the test -->
 ```bash
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/compose.yaml
+curl -fLO https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/compose.yaml
 docker compose up -d
 ```
 
-If you use the demo or the document reader, start them again by name too. If the tools are inside your app, change the version in your `include` lines instead.
+If you use the demo or the document reader, start them again by name too. If the tools are inside your app, change the version in your `include` lines instead. That version is fixed on purpose, so that your app only changes when you decide.
 
 **If you ran a tool from its own repository before,** stop that copy, or [give one of them another port](../.env.example). The kit keeps its own models and data, so it starts with nothing stored. To move what is in local-search or local-graph, export it from the old copy and import it into the new one.
 
