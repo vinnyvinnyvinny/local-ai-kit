@@ -141,7 +141,8 @@ Say what you have stored and how you chose the ids and labels. Without that, a l
 |---|---|
 | `400` | Fix the request. The message says what is wrong |
 | `401` | A key is needed. See below |
-| `403` | You used a host name it doesn't know. Use `localhost`, or an IP address |
+| `403` with `read_only_key` | Your key can only read. Don't look for another one: ask the person |
+| Any other `403` | You used a host name it doesn't know. Use `localhost`, or an IP address |
 | `404` with `unknown_collection` | Nothing has been stored under that name yet. Check the spelling |
 | `503` | The model is still downloading. Wait, then try again |
 | Connection refused | It isn't running, or you are in a container. See [step 2](#2-see-what-is-already-there) |

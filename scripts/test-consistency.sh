@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 id="local-ai-kit-consistency-test-$$"
-export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
+export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
 export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 kit() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
@@ -79,6 +79,20 @@ for tool in graph search; do
   expect 'filters' 200 '[.results[].id] | sort == ["a", "b"]' "${json[@]}" "$ask" -d "{$some}"
   expect 'an unknown field' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d "{$all, \"nonsense\": 1}"
   expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d '{bad'
+  # What is stored, a page at a time.
+  things=$([ $tool = graph ] && echo things || echo documents)
+  expect 'listing, with more to come' 200 ".complete == false and .stopped_by == \"limit\" and .next == \"b\" and .total == 3 and [.$things[].id] == [\"a\", \"b\"]" "${json[@]}" "$url/$things/list" -d '{"limit": 2}'
+  expect 'listing the rest' 200 ".complete == true and (has(\"next\") | not) and [.$things[].id] == [\"c\"]" "${json[@]}" "$url/$things/list" -d '{"limit": 2, "after": "b"}'
+  expect 'listing by part of an id' 200 ".total == 1 and [.$things[].id] == [\"c\"]" "${json[@]}" "$url/$things/list" -d '{"match": "C", "filter": {"kind": "toy"}}'
+
+  reader=(-H 'Authorization: Bearer read-key' -H 'Content-Type: application/json')
+  expect 'what the main key allows' 200 '.access == "read_write"' "${key[@]}" "${url%/collections/*}/access"
+  expect 'what the read-only key allows' 200 '.access == "read_only"' "${reader[@]}" "${url%/collections/*}/access"
+  expect 'the read-only key can ask' 200 '(.results | length) == 3' "${reader[@]}" "$ask" -d "{$all}"
+  expect 'the read-only key can list' 200 '.total == 3' "${reader[@]}" "$url/$things/list" -d '{}'
+  expect "the read-only key can't store" 403 "$(code read_only_key)" "${reader[@]}" -X PUT "$url/$things" -d "{\"$things\": []}"
+  expect "the read-only key can't delete" 403 "$(code read_only_key)" "${reader[@]}" -X DELETE "$url"
+
   curl -fsS "${key[@]}" "$url/export" -o /dev/null
   expect 'importing over a collection' 409 "$(code collection_exists)" "${key[@]}" -H 'Content-Type: application/x-ndjson' "$url/import" -d '{}'
 done
