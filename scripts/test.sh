@@ -8,8 +8,14 @@ cd "$(dirname "$0")/.."
 id="local-ai-kit-test-$$"
 export LOCAL_AI_NETWORK="$id" EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 app() { docker compose -p "$id-app" -f example/compose.yaml "$@"; }
-alone() { docker compose -p "$id" -f compose.yaml "$@"; }
-trap 'code=$?; docker rm -f -v "$id-shared" >/dev/null 2>&1; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; exit $code' EXIT
+# In a folder of its own, as people download only this file.
+one_file=$(mktemp -d)
+cp compose.yaml "$one_file"
+alone() { docker compose -p "$id" -f "$one_file/compose.yaml" "$@"; }
+trap 'code=$?; docker rm -f -v "$id-shared" >/dev/null 2>&1; [ $code = 0 ] || { app logs --tail 20; alone logs --tail 20; }; app down -v -t 5; alone down -v -t 5; rm -r "$one_file"; exit $code' EXIT
+
+echo "== compose.yaml matches the files it is built from"
+node scripts/build-compose.mjs --check
 
 echo "== Inside an app: models arrive by themselves, and all five work together, with a key"
 LOCAL_AI_API_KEY=test-key app run --rm app
@@ -62,7 +68,7 @@ done
 
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed graph search speak transcribe; do
-  env "${tool^^}_COPIES=0" docker compose -p "$id" -f compose.yaml up -d --wait
+  env "${tool^^}_COPIES=0" "${tool^^}_PULL=never" docker compose -p "$id" -f "$one_file/compose.yaml" up -d --wait
   [ "$(alone ps --services | sort | xargs)" = "$(printf 'local-%s\n' embed graph search speak transcribe | grep -vx "local-$tool" | xargs)" ]
 done
 alone up -d --wait

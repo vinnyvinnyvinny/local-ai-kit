@@ -13,8 +13,8 @@ From nothing to a working request in about ten minutes, most of it downloading. 
 
 ## What you need
 
-- **Docker with Compose 2.20 or newer.** Check with `docker compose version`. [Docker Desktop](https://docs.docker.com/get-started/get-docker/) includes it.
-- **Git,** to get the kit.
+- **Docker with Compose 2.23.1 or newer.** Check with `docker compose version`. [Docker Desktop](https://docs.docker.com/get-started/get-docker/) includes it.
+- **Git,** but only to put the services [inside your app](#4-put-it-inside-your-app).
 - **Disk space:** about 7 GB for all five services and their models. local-search with local-embed needs about 1 GB.
 - **For the code examples:** Node 22 or newer. They need no packages. Any language that can send web requests will do.
 
@@ -24,16 +24,36 @@ You don't need a graphics card, an account or an API key. Intel, AMD and ARM pro
 
 <!-- not run by the test -->
 ```bash
-git clone https://github.com/vinnyvinnyvinny/local-ai-kit.git
-cd local-ai-kit
+mkdir local-ai-kit && cd local-ai-kit
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/compose.yaml
 docker compose up -d
 ```
 
-To start only what you need, name it. For example, this starts local-search, and the local-embed it depends on:
+That one file has everything in it. To start only what you need, name it. For example, this starts local-search, and the local-embed it depends on:
 
 <!-- not run by the test -->
 ```bash
 docker compose up -d local-search
+```
+
+### Choose what runs, and change settings
+
+Settings go in a file called `.env`, next to `compose.yaml`. This downloads one with every setting listed. Each has a `#` in front, so nothing changes yet:
+
+<!-- not run by the test -->
+```bash
+curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/.env.example
+```
+
+Remove the `#` in front of the ones you want, then run `docker compose up -d` again. For example:
+
+```text
+# Leave out local-transcribe, and don't download it.
+TRANSCRIBE_COPIES=0
+TRANSCRIBE_PULL=never
+
+# Add the document reader, for PDFs and Word files.
+COMPOSE_PROFILES=documents
 ```
 
 ## 2. Wait for the models
@@ -78,7 +98,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.9.0:search
 
 services:
   app:
@@ -174,6 +194,7 @@ curl http://192.168.1.20:9878/collections -H 'Authorization: Bearer your-key'
 | `connection refused` | The service isn't running. `docker compose ps` shows which are |
 | `connection refused` from inside a container | There, `localhost` means the container itself. Use the service's name, such as `http://local-search:9878` |
 | `port is already allocated` | Something else uses that port. Choose another in `.env`, such as `SEARCH_PORT=9978` |
+| `No such image` | A tool is set not to download, such as with `TRANSCRIBE_PULL=never`, but isn't turned off. Delete that line, or add `TRANSCRIBE_COPIES=0` |
 | Error `401` | An API key is set. Send it as `Authorization: Bearer YOUR_KEY` |
 | Error `403` | The request came from a web page on another site, or used a host name the service doesn't know. Call it from your server, not from browser code. For another host name, set `LOCAL_AI_ALLOWED_HOSTS` |
 | Error `400` | Something in the request is wrong. The message says what |

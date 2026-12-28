@@ -5,8 +5,9 @@ services:
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
     image: ghcr.io/vinnyvinnyvinny/local-embed:1.3.0
-    # 0 turns it off.
+    # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
+    pull_policy: ${EMBED_PULL:-missing}
     volumes:
       - local-embed-models:/data/models
     environment:

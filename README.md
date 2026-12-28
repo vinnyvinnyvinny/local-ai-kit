@@ -34,12 +34,20 @@ For search, you only need local-search: it brings local-embed with it. Use local
 
 To see them work together first, [try the demo](#try-the-demo).
 
+**To start all five,** download one file and run it:
+
+```bash
+mkdir local-ai-kit && cd local-ai-kit
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/compose.yaml
+docker compose up -d
+```
+
 There are two ways to use them:
 
 - **[Inside your app](#inside-your-app):** they start and stop with your app, and people who install it get them too.
 - **[On their own](#on-their-own):** they run once on your computer, and several apps share them.
 
-You need Docker with Compose 2.20 or newer.
+You need Docker with Compose 2.23.1 or newer.
 
 ## Try the demo
 
@@ -84,8 +92,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.9.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.9.0:transcribe
 
 services:
   app:
@@ -128,9 +136,15 @@ Have your app check `model_ready`, as [the example](example/app.mjs) does, or tr
 ## On their own
 
 ```bash
-git clone https://github.com/vinnyvinnyvinny/local-ai-kit.git
-cd local-ai-kit
+mkdir local-ai-kit && cd local-ai-kit
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/compose.yaml
 docker compose up -d
+```
+
+That file has everything in it, so you don't need the rest of this repository. To change settings, or turn things off, also download the list of settings, then edit it and run `docker compose up -d` again:
+
+```bash
+curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/.env.example
 ```
 
 To run only some of them, name them: `docker compose up -d local-embed local-speak`.
@@ -173,6 +187,8 @@ To turn a tool off, set its number of copies to 0 in `.env`, then run `docker co
 | local-search | `SEARCH_COPIES=0` |
 | local-speak | `SPEAK_COPIES=0` |
 | local-transcribe | `TRANSCRIBE_COPIES=0` |
+
+Docker still downloads the image of a tool that is turned off. To skip that too, which saves 3.3 GB for local-transcribe, add a second line, such as `TRANSCRIBE_PULL=never`. Delete both lines to bring the tool back.
 
 This is useful when you run a tool yourself, such as while working on a new version of it. To let your copy take the place of the kit's, turn the kit's off, then connect yours to the kit's network under the same name:
 
@@ -247,7 +263,9 @@ Authorization: Bearer YOUR_KEY
 
 ## Updating
 
-The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
+The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or download the new version's `compose.yaml` over the old one, then run `docker compose up -d`. In a clone of this repository, run `git pull` instead. Your `.env` stays as it is. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
+
+**To run the kit from `compose.yaml` alone,** you need 0.9 or later.
 
 **To run the document reader with one setting,** you need 0.8 or later.
 

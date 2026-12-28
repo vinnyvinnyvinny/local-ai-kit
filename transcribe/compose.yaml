@@ -4,8 +4,9 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
     image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.1.0
-    # 0 turns it off.
+    # 0 turns it off. Also set TRANSCRIBE_PULL=never to skip downloading its image.
     scale: ${TRANSCRIBE_COPIES:-1}
+    pull_policy: ${TRANSCRIBE_PULL:-missing}
     volumes:
       - local-transcribe-data:/data
     environment:

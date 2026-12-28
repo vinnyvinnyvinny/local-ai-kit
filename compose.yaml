@@ -1,63 +1,706 @@
-# Runs the services on their own, for apps on this computer to share.
-# To put them inside your app instead, include the files this one extends: see the README.
+# local-ai-kit: the local building blocks for AI apps, in one file. To start it:
+#   docker compose up -d
+# To change a setting, or turn something off, put it in a file called .env next to this one:
+#   https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/.env.example
+# Guides: https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/docs/README.md
+#
+# Built by scripts/build-compose.mjs from the files in the other folders, so change those instead.
 name: local-ai-kit
 
 services:
+  # local-embed: turns text into embeddings, at http://local-embed:9877.
+  # https://github.com/vinnyvinnyvinny/local-embed
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
-    extends: { file: embed/compose.yaml, service: local-embed }
+    # Pinned on purpose: a new version can change embeddings.
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.3.0
+    # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
+    scale: ${EMBED_COPIES:-1}
+    pull_policy: ${EMBED_PULL:-missing}
+    volumes:
+      - local-embed-models:/data/models
+    environment:
+      - EMBED_AUTO_DOWNLOAD=${EMBED_AUTO_DOWNLOAD:-true}
+      - EMBED_MODEL=${EMBED_MODEL:-nomic-embed-text-v1.5}
+      - EMBED_PREWARM=${EMBED_PREWARM:-true}
+      - EMBED_BATCH_LIMIT=${EMBED_BATCH_LIMIT:-512}
+      - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
+    memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
+    stop_grace_period: 30s
+    restart: unless-stopped
     ports:
-      # Only this computer can connect, unless LOCAL_AI_BIND_ADDRESS is changed.
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${EMBED_PORT:-9877}:9877"
 
+  # local-graph: stores how things are connected and answers questions about it, at http://local-graph:9875.
+  # https://github.com/vinnyvinnyvinny/local-graph
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    extends: { file: graph/compose.yaml, service: local-graph }
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.1.0
+    # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
+    scale: ${GRAPH_COPIES:-1}
+    pull_policy: ${GRAPH_PULL:-missing}
+    volumes:
+      # What your app has stored. Unlike models, it can't be downloaded again.
+      - local-graph-data:/data
+    environment:
+      - GRAPH_TIME_ZONE=${GRAPH_TIME_ZONE:-}
+      - GRAPH_MAX_REQUEST_MB=${GRAPH_MAX_REQUEST_MB:-}
+      - GRAPH_MAX_IMPORT_MB=${GRAPH_MAX_IMPORT_MB:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
+    memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
+    stop_grace_period: 30s
+    restart: unless-stopped
     ports:
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${GRAPH_PORT:-9875}:9875"
 
+  # local-search: stores text and finds it by meaning and by exact words, at http://local-search:9878.
+  # https://github.com/vinnyvinnyvinny/local-search
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    extends: { file: search/compose.yaml, service: local-search }
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.4.0
+    # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
+    scale: ${SEARCH_COPIES:-1}
+    pull_policy: ${SEARCH_PULL:-missing}
+    volumes:
+      # What your app has stored. Unlike models, it can't be downloaded again.
+      - local-search-data:/data
+    environment:
+      - EMBED_URL=${SEARCH_EMBED_URL:-http://local-embed:9877}
+      - EMBED_API_KEY=${SEARCH_EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - SEARCH_WORDS_WEIGHT=${SEARCH_WORDS_WEIGHT:-}
+      - SEARCH_SHARED_WORDS_WEIGHT=${SEARCH_SHARED_WORDS_WEIGHT:-}
+      - SEARCH_MAX_REQUEST_MB=${SEARCH_MAX_REQUEST_MB:-}
+      - SEARCH_MAX_IMPORT_MB=${SEARCH_MAX_IMPORT_MB:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: ${SEARCH_MEMORY_LIMIT:-1g}
+    memswap_limit: ${SEARCH_MEMORY_LIMIT:-1g}
+    depends_on:
+      - local-embed
+    stop_grace_period: 30s
+    restart: unless-stopped
     ports:
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${SEARCH_PORT:-9878}:9878"
 
+  # local-speak: turns text into speech, at http://local-speak:9879.
+  # https://github.com/vinnyvinnyvinny/local-speak
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    extends: { file: speak/compose.yaml, service: local-speak }
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.6.0
+    # 0 turns it off. Also set SPEAK_PULL=never to skip downloading its image.
+    scale: ${SPEAK_COPIES:-1}
+    pull_policy: ${SPEAK_PULL:-missing}
+    volumes:
+      - local-speak-models:/data/models
+      - local-speak-voices:/data/voices
+    environment:
+      - SPEAK_AUTO_DOWNLOAD=${SPEAK_AUTO_DOWNLOAD:-true}
+      - SPEAK_MODEL=${SPEAK_MODEL:-}
+      - SPEAK_VOICE=${SPEAK_VOICE:-}
+      - SPEAK_MODEL_TTL=${SPEAK_MODEL_TTL:-}
+      - SPEAK_MAX_CHARS=${SPEAK_MAX_CHARS:-}
+      - SPEAK_THREADS=${SPEAK_THREADS:-}
+      - SPEAK_SUPERTONIC_STEPS=${SPEAK_SUPERTONIC_STEPS:-}
+      - SPEAK_CLONING=${SPEAK_CLONING:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
+    memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
+    # Clears up after the programs that models run in.
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
     ports:
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${SPEAK_PORT:-9879}:9879"
 
+  # local-transcribe: turns speech into text, at http://local-transcribe:9876.
+  # https://github.com/vinnyvinnyvinny/local-transcribe
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    extends: { file: transcribe/compose.yaml, service: local-transcribe }
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.1.0
+    # 0 turns it off. Also set TRANSCRIBE_PULL=never to skip downloading its image.
+    scale: ${TRANSCRIBE_COPIES:-1}
+    pull_policy: ${TRANSCRIBE_PULL:-missing}
+    volumes:
+      - local-transcribe-data:/data
+    environment:
+      - AUTO_DOWNLOAD=${TRANSCRIBE_AUTO_DOWNLOAD:-true}
+      - WHISPER_MODEL=${TRANSCRIBE_MODEL:-parakeet-v3}
+      - WHISPER_LANGUAGE=${TRANSCRIBE_LANGUAGE:-auto}
+      - MODEL_TTL=${TRANSCRIBE_MODEL_TTL:-0}
+      # Only for telling speakers apart.
+      - HF_TOKEN=${HF_TOKEN:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    # Enough for every model except whisper-large, which needs about 14g.
+    mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
+    memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
+    restart: unless-stopped
     ports:
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${TRANSCRIBE_PORT:-9876}:9876"
 
-  # The document reader, Xberg, reads PDFs and Word files. It's made by others, so it's only downloaded
-  # and started with COMPOSE_PROFILES=documents. See pdf/README.md.
+  # The document reader: Xberg, which turns PDFs and Word files into text. It's made by others, so it's
+  # only downloaded and started with COMPOSE_PROFILES=documents.
+  # https://github.com/xberg-io/xberg
+  # Downloads the 6.8 MB model that finds sideways pages, checks it, then stops.
   xberg-model:
-    extends: { file: pdf/compose.yaml, service: xberg-model }
     profiles: [documents]
+    image: &image ghcr.io/xberg-io/xberg:1.5.5-core
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        repo=/app/.xberg/huggingface/hub/models--xberg-io--paddleocr-onnx-models
+        commit=bc5ec866cf0e798e667808dfa51b0ba8ad0dafc8
+        name=v2/classifiers/PP-LCNet_x1_0_doc_ori.onnx
+        sum=6b742aebce6f0f7f71f747931ac7becfc7c96c51641e14943b291eeb334e7947
+        file=$$repo/snapshots/$$commit/$$name
+        if echo "$$sum  $$file" | sha256sum -c >/dev/null 2>&1; then exit 0; fi
+        mkdir -p "$$(dirname $$file)" $$repo/refs
+        curl -fsSL --retry 3 -o $$file.part https://huggingface.co/xberg-io/paddleocr-onnx-models/resolve/$$commit/$$name
+        echo "$$sum  $$file.part" | sha256sum -c
+        mv $$file.part $$file
+        printf %s $$commit > $$repo/refs/main
+    healthcheck: { disable: true }
+    volumes:
+      - xberg-models:/app/.xberg/huggingface
 
   xberg:
-    extends: { file: pdf/compose.yaml, service: xberg }
     profiles: [documents]
+    # Fixed on purpose. Version 2 will have different addresses and settings.
+    image: *image
+    environment:
+      # Xberg won't start without a key. Nothing outside the xberg network can reach it.
+      - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
+      # Stops it looking for other models.
+      - HF_HUB_OFFLINE=1
+      # The largest file, in bytes: 500 MB.
+      - XBERG_MAX_REQUEST_BODY_BYTES=524288000
+      - XBERG_MAX_MULTIPART_FIELD_BYTES=524288000
+    volumes:
+      - xberg-models:/app/.xberg/huggingface:ro
+    networks: [xberg]
+    mem_limit: ${XBERG_MEMORY_LIMIT:-4g}
+    memswap_limit: ${XBERG_MEMORY_LIMIT:-4g}
+    depends_on:
+      xberg-model: { condition: service_completed_successfully }
+    restart: unless-stopped
 
-  # Its page, which also passes on requests from apps outside Docker. Only this computer can connect.
+  # Its page, which also passes on requests from apps outside Docker.
   xberg-page:
-    extends: { file: pdf/page/compose.yaml, service: page }
     profiles: [documents]
+    image: node:24-bookworm-slim
+    command: node /page/server.mjs
+    init: true
+    configs:
+      - { source: xberg-page-server, target: /page/server.mjs }
+      - { source: xberg-page-html, target: /page/page.html }
+      - { source: xberg-code, target: /xberg.mjs }
+    ports:
+      # Only this computer can connect.
+      - "127.0.0.1:${PDF_PAGE_PORT:-9873}:9873"
+    environment:
+      - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
+    # default lets the browser in, and xberg reaches Xberg.
+    networks: [default, xberg]
+    depends_on: [xberg]
+    restart: unless-stopped
 
 volumes:
   local-embed-models:
   local-graph-data:
   local-search-data:
   local-speak-models:
+  # Recordings of the voices people have added.
   local-speak-voices:
   local-transcribe-data:
   xberg-models:
 
-# A fixed name, so containers from other projects can join.
 networks:
+  # A fixed name, so containers from other projects can join.
   default:
     name: ${LOCAL_AI_NETWORK:-local-ai-kit}
   # Xberg has a network of its own, with no way out to the internet.
   xberg:
     name: ${LOCAL_AI_NETWORK:-local-ai-kit}-xberg
     internal: true
+
+# The code of the document reader's page. There are no settings below here.
+configs:
+  xberg-page-server:
+    content: |
+      // The page for trying Xberg in a browser. It passes files to Xberg, and keeps nothing. It also passes
+      // on requests from apps outside Docker, which can't reach Xberg's own network.
+      import { readFileSync } from 'node:fs';
+      import { createServer, request as ask } from 'node:http';
+      import { paragraphs, problems, read } from '/xberg.mjs';
+
+      const PAGE = readFileSync(new URL('page.html', import.meta.url));
+      const MAX_MB = 200;
+
+      async function receive(request) {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of request) {
+          size += chunk.length;
+          if (size > MAX_MB * 1024 * 1024) throw new Error(`This page takes files up to $${MAX_MB} MB.`);
+          chunks.push(chunk);
+        }
+        return Buffer.concat(chunks);
+      }
+
+      /** Reads a file, and sends the page a line of JSON whenever something changes. */
+      async function handle(request, response, query) {
+        const name = (query.get('name') ?? '').slice(0, 255);
+        if (!/\.(pdf|docx)$$/i.test(name)) throw new Error('Choose a .pdf or .docx file.');
+        const language = query.get('language') ?? 'eng';
+        if (!/^[a-z_]{3,8}$$/.test(language)) throw new Error('No such language.');
+        const bytes = await receive(request);
+        if (!bytes.length) throw new Error('That file is empty.');
+
+        response.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
+        const stopped = new AbortController();
+        response.on('close', () => stopped.abort());
+        const send = (event) => response.write(`$${JSON.stringify(event)}\n`);
+        const started = performance.now();
+        try {
+          const result = await read(name, bytes, { rescan: query.get('rescan') !== '0', language, signal: stopped.signal, onPass: send });
+          const isPdf = /\.pdf$$/i.test(name);
+          send({
+            done: true,
+            seconds: (performance.now() - started) / 1000,
+            problems: problems(name, bytes, result),
+            // Word files have no fixed pages, so all their text is one piece.
+            pages: isPdf
+              ? result.pages.map((page) => ({ page: page.page_number, text: page.content.trim(), scan: Boolean(page.ocr_confidence), blank: page.is_blank === true }))
+              : [{ page: null, text: result.content.trim(), scan: false, blank: false }],
+            paragraphs: paragraphs(result).map((piece) => (isPdf ? piece : { ...piece, page: null })),
+          });
+        } catch (error) {
+          if (!stopped.signal.aborted) send({ error: error.message });
+        }
+        response.end();
+      }
+
+      /** Passes a request to Xberg as it is, and its answer back. Xberg checks the key. */
+      function passOn(request, response) {
+        const { host, ...headers } = request.headers;
+        const onward = ask(`http://xberg:8000$${request.url}`, { method: request.method, headers }, (answer) => {
+          response.writeHead(answer.statusCode, answer.headers);
+          answer.pipe(response);
+        });
+        onward.on('error', () => {
+          if (response.headersSent) response.destroy();
+          else response.writeHead(502, { 'content-type': 'text/plain' }).end("Can't reach Xberg. It may still be starting.");
+        });
+        response.on('close', () => onward.destroy());
+        request.pipe(onward);
+      }
+
+      const server = createServer(async (request, response) => {
+        const reply = (status, type, body) => response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
+        try {
+          // Stops other websites from using this page's address, or from sending it requests.
+          const local = (url) => { try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname); } catch { return false; } };
+          if (!local(`http://$${request.headers.host}`) || (request.headers.origin && !local(request.headers.origin))) {
+            return reply(403, 'text/plain', 'Open this page at http://localhost');
+          }
+          const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+          const route = `$${request.method} $${pathname}`;
+          if (route === 'GET /') return reply(200, 'text/html; charset=utf-8', PAGE);
+          if (route === 'GET /status') {
+            const health = await fetch('http://xberg:8000/health', { signal: AbortSignal.timeout(3000) }).then((r) => r.json()).catch(() => null);
+            return reply(200, 'application/json', JSON.stringify({ ready: health?.status === 'healthy', version: health?.version }));
+          }
+          if (route === 'POST /read') return await handle(request, response, searchParams);
+          if (/^(POST \/extract(-async)?|GET \/jobs\/[\w-]+)$$/.test(route)) return passOn(request, response);
+          reply(404, 'text/plain', 'Not found');
+        } catch (error) {
+          if (!response.headersSent) reply(400, 'text/plain', error.message);
+          else response.end();
+        }
+      });
+      server.listen(9873, () => console.log('Open http://localhost:9873'));
+  xberg-page-html:
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>PDFs and Word files, read by Xberg</title>
+      <style>
+      :root {
+        color-scheme: dark;
+        --primary: #4f46e5;
+        --primary-dark: #4338ca;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-2: #334155;
+        --border: #334155;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --radius: 10px;
+        --shadow: 0 4px 6px -1px rgba(0,0,0,.3);
+      }
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:28px 20px}
+      .wrap{max-width:700px;margin:0 auto}
+      header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+      header>div{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-muted)}
+      h1{font-size:18px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+      .dot{width:9px;height:9px;border-radius:50%;background:var(--surface-2);flex-shrink:0}
+      .dot.ok{background:var(--success)}.dot.warn{background:var(--warning)}.dot.err{background:var(--danger)}
+      .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+      h2,label.name{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted)}
+      h2{margin-bottom:14px}
+      label.name{margin-bottom:4px;letter-spacing:.05em}
+      .row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+      .row>.grow{flex:1;min-width:150px}
+      .gap{margin-top:12px}
+      .muted{font-size:13px;color:var(--text-muted);line-height:1.5}
+      .error{font-size:13px;color:var(--danger);line-height:1.5}
+      .card a{color:#a5b4fc}
+      .btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border:1px solid transparent;border-radius:7px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+      .btn:hover:not(:disabled){background:var(--primary-dark)}
+      .btn:disabled{opacity:.5;cursor:not-allowed}
+      .btn.quiet{padding:5px 12px;font-size:12px;border-radius:6px;background:transparent;border-color:var(--border);color:var(--text-muted)}
+      .btn.quiet:hover:not(:disabled){background:var(--surface-2);color:var(--text)}
+      select{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:7px;color:var(--text);font:inherit;font-size:14px;padding:9px 12px}
+      :focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+      .drop{display:block;border:1px dashed #64748b;border-radius:8px;padding:26px 16px;text-align:center;font-size:14px;line-height:1.5;cursor:pointer;overflow-wrap:anywhere}
+      .drop:hover,.drop.over{background:var(--surface-2)}
+      .drop:focus-within{outline:2px solid #818cf8;outline-offset:2px}
+      .drop input{position:absolute;opacity:0;pointer-events:none}
+      .check{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
+      .check input{margin-top:3px;accent-color:var(--primary)}
+      .verdict{font-size:16px;font-weight:600}
+      .problem{border-left:3px solid var(--warning);padding:2px 0 2px 12px;font-size:14px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+      .piece{padding:12px 0;border-top:1px solid var(--border)}
+      .piece-head{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+      .tag{font-size:11px;font-weight:600;border:1px solid #64748b;border-radius:20px;padding:1px 8px;color:var(--text-muted)}
+      .piece p{font-size:14px;line-height:1.5;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:18em;overflow-y:auto}
+      summary{cursor:pointer;font-size:13px;color:var(--text-muted)}
+      pre{font:12px/1.5 ui-monospace,monospace;background:var(--bg);border-radius:7px;padding:12px;margin-top:10px;overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere}
+      .credits li{margin:8px 0 0 18px}
+      [hidden]{display:none!important}
+      </style>
+      </head>
+      <body>
+      <div class="wrap">
+        <header>
+          <div><div class="dot" id="dot"></div><h1>PDFs and Word files, read by Xberg</h1></div>
+          <div><span id="status" role="status">Connecting…</span><span id="version"></span></div>
+        </header>
+
+        <section class="card">
+          <h2>Read a file</h2>
+          <form id="form">
+            <label class="drop" id="drop">
+              <input type="file" id="file" accept=".pdf,.docx">
+              <span id="chosen">Choose a PDF or Word file, or drop one here</span>
+            </label>
+            <div class="row gap">
+              <div class="grow"><label class="name" for="language">Language, for scans</label>
+                <select id="language">
+                  <option value="eng">English</option>
+                  <option value="ara">Arabic</option>
+                  <option value="chi_sim">Chinese, simplified</option>
+                  <option value="chi_tra">Chinese, traditional</option>
+                  <option value="fra">French</option>
+                  <option value="deu">German</option>
+                  <option value="hin">Hindi</option>
+                  <option value="ita">Italian</option>
+                  <option value="jpn">Japanese</option>
+                  <option value="por">Portuguese</option>
+                  <option value="rus">Russian</option>
+                  <option value="spa">Spanish</option>
+                </select></div>
+              <button class="btn" id="go" disabled>Read</button>
+            </div>
+            <label class="check gap"><input type="checkbox" id="rescan" checked>
+              <span>Read scanned pages again from the picture. Slower, but old scans often hide garbled text.</span></label>
+          </form>
+          <p class="gap" id="progress" role="status" hidden></p>
+        </section>
+
+        <section class="card" id="result" hidden>
+          <h2>Result</h2>
+          <p class="verdict" id="verdict" tabindex="-1"></p>
+          <p class="muted" id="summary"></p>
+          <div id="problems"></div>
+          <div class="row gap">
+            <div class="grow"><label class="name" for="by">Show the text by</label>
+              <select id="by"><option value="pages">Page</option><option value="paragraphs">Paragraph</option></select></div>
+            <button class="btn quiet" id="copy">Copy all the text</button>
+          </div>
+          <p class="muted gap" id="note"></p>
+          <div class="gap" id="pieces"></div>
+          <button class="btn quiet gap" id="more" hidden></button>
+          <details class="gap"><summary>What was sent to Xberg</summary><pre id="sent"></pre></details>
+        </section>
+
+        <section class="card credits">
+          <h2>What does the work</h2>
+          <p class="muted">The reading is done by tools that others make. None of them is part of local-ai-kit:</p>
+          <ul class="muted">
+            <li><a href="https://github.com/xberg-io/xberg">Xberg</a> opens the files, and finds the text, tables and pages.</li>
+            <li><a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a>, which comes with Xberg, reads scans and pictures.</li>
+            <li>A small model from <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a> finds pages that are sideways.</li>
+          </ul>
+          <p class="muted gap">local-ai-kit adds the settings, the second reading of scans, and the checks for missing text. Files stay on this computer, and Xberg can't reach the internet. This page keeps nothing.</p>
+        </section>
+      </div>
+
+      <script>
+      const $$ = id => document.getElementById(id);
+      const STEP = 50;
+      let file, answer, shown, busy = false, ready = false;
+
+      // Everything from a file is shown with textContent, so it can never run as code.
+      function make(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+      const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
+      const time = s => s < 60 ? count(Math.max(1, Math.round(s)), 'second') : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
+
+      async function refresh() {
+        try {
+          const state = await (await fetch('/status')).json();
+          ready = state.ready;
+          $$('dot').className = 'dot ' + (ready ? 'ok' : 'warn');
+          $$('status').textContent = ready ? 'Ready' : 'Waiting for Xberg';
+          $$('version').textContent = state.version ? 'Xberg ' + state.version : '';
+        } catch {
+          ready = false;
+          $$('dot').className = 'dot err';
+          $$('status').textContent = 'Offline';
+        }
+        update();
+      }
+      function update() { $$('go').disabled = busy || !ready || !file; }
+
+      function choose(next) {
+        if (!next) return;
+        file = next;
+        $$('chosen').textContent = file.name + ' (' + (file.size / 1e6).toFixed(1) + ' MB)';
+        update();
+      }
+      $$('file').onchange = () => choose($$('file').files[0]);
+      $$('drop').ondragover = event => { event.preventDefault(); $$('drop').classList.add('over'); };
+      $$('drop').ondragleave = () => $$('drop').classList.remove('over');
+      $$('drop').ondrop = event => { event.preventDefault(); $$('drop').classList.remove('over'); choose(event.dataTransfer.files[0]); };
+
+      $$('form').onsubmit = async event => {
+        event.preventDefault();
+        if (busy || !file) return;
+        busy = true;
+        update();
+        $$('result').hidden = true;
+        $$('sent').textContent = '';
+        const progress = $$('progress');
+        progress.hidden = false;
+        progress.className = 'gap muted';
+        const name = file.name, started = Date.now();
+        let doing = 'Sending the file';
+        const tick = () => { progress.textContent = doing + '… ' + time((Date.now() - started) / 1000); };
+        tick();
+        const timer = setInterval(tick, 1000);
+        let failed;
+        try {
+          const query = new URLSearchParams({ name, language: $$('language').value, rescan: $$('rescan').checked ? '1' : '0' });
+          const response = await fetch('/read?' + query, { method: 'POST', body: file });
+          if (!response.ok) throw new Error(await response.text());
+          let waiting = '', last;
+          const decoder = new TextDecoder();
+          for (const reader = response.body.getReader();;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            waiting += decoder.decode(value, { stream: true });
+            const lines = waiting.split('\n');
+            waiting = lines.pop();
+            for (const line of lines) {
+              last = JSON.parse(line);
+              if (last.pass) {
+                doing = last.pass === 1 ? 'Xberg is reading the file' : 'Reading ' + count(last.pages, 'scanned page') + ' again, about a second each';
+                $$('sent').textContent += (last.pass === 1 ? '' : '\n\n') + 'POST /extract-async\nfiles: ' + name + '\nconfig: ' + JSON.stringify(last.settings, null, 1);
+                tick();
+              }
+            }
+          }
+          if (last?.error) throw new Error(last.error);
+          if (!last?.done) throw new Error('The connection closed before the file was read.');
+          answer = last;
+          show(name);
+        } catch (error) {
+          failed = error.message;
+        }
+        clearInterval(timer);
+        busy = false;
+        update();
+        progress.hidden = !failed;
+        if (failed) {
+          progress.className = 'gap error';
+          progress.textContent = 'Not read. ' + failed;
+        }
+      };
+
+      function show(name) {
+        const { pages, problems, seconds } = answer;
+        const isPdf = pages[0]?.page !== null, text = pages.some(page => page.text);
+        $$('verdict').textContent = !text ? 'No text found' : problems.length ? 'Read, but some of it needs checking' : 'Read, and nothing looks wrong';
+        const scans = pages.filter(page => page.scan).length, blank = pages.filter(page => page.blank).length;
+        $$('summary').textContent = name + ': ' + [isPdf && count(pages.length, 'page'), scans && scans.toLocaleString() + ' read from a picture', blank && blank.toLocaleString() + ' blank', time(seconds)].filter(Boolean).join(', ') + '.' +
+          (problems.length ? '' : " These checks can't tell whether every word is right.");
+        $$('problems').replaceChildren(...problems.map(({ message }) => make('p', 'problem', message)));
+        $$('result').hidden = false;
+        list();
+        $$('verdict').focus();
+      }
+
+      function list() {
+        const by = $$('by').value;
+        $$('note').textContent = by === 'paragraphs' ? 'Tables are left out here. A paragraph that runs onto the next page is shown as two.' : answer.pages[0]?.page === null ? 'Word files have no fixed pages, so this is all the text.' : '';
+        $$('note').hidden = !$$('note').textContent;
+        $$('pieces').replaceChildren();
+        shown = 0;
+        more();
+      }
+      function more() {
+        const pieces = answer[$$('by').value];
+        for (const piece of pieces.slice(shown, shown + STEP)) {
+          const box = make('div', 'piece'), head = make('div', 'piece-head');
+          const title = [piece.page && 'Page ' + piece.page, piece.kind && piece.kind.replace('_', ' ')].filter(Boolean).join(', ');
+          if (title) head.append(make('span', '', title));
+          if (piece.scan) head.append(make('span', 'tag', 'from a picture'));
+          box.append(head, make('p', piece.text ? '' : 'muted', piece.text || (piece.blank ? 'Blank page' : 'No text')));
+          $$('pieces').append(box);
+        }
+        shown = Math.min(shown + STEP, pieces.length);
+        $$('more').hidden = shown >= pieces.length;
+        $$('more').textContent = 'Show more (' + shown.toLocaleString() + ' of ' + pieces.length.toLocaleString() + ' shown)';
+      }
+      $$('by').onchange = list;
+      $$('more').onclick = more;
+      $$('copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(answer.pages.map(page => page.text).join('\n\n'));
+          $$('copy').textContent = 'Copied';
+        } catch {
+          $$('copy').textContent = "Couldn't copy";
+        }
+        setTimeout(() => { $$('copy').textContent = 'Copy all the text'; }, 2000);
+      };
+
+      refresh();
+      setInterval(refresh, 5000);
+      </script>
+      </body>
+      </html>
+  xberg-code:
+    content: |
+      // Reads PDFs and Word files with Xberg 1.5.5. Copy this into your app. It needs Node 22 or newer,
+      // and nothing else. The test page and the example both use it.
+      const XBERG = process.env.XBERG_URL || 'http://xberg:8000';
+      const key = { Authorization: `Bearer $${process.env.XBERG_API_TOKEN}` };
+      const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+      const SETTINGS = {
+        output_format: 'markdown',
+        escape_markdown: false, // No backslashes before dots and dashes.
+        use_cache: false, // Don't keep a copy of the text.
+        pages: { extract_pages: true },
+        include_document_structure: true, // Only needed for paragraphs(), below.
+        ocr: { backend: 'tesseract', language: 'eng', auto_rotate: true }, // Turns sideways pages.
+        extraction_timeout_secs: 7200,
+      };
+
+      async function call(path, options) {
+        let response;
+        try {
+          response = await fetch(XBERG + path, { ...options, headers: key });
+        } catch {
+          throw new Error("Can't reach Xberg. It may still be starting.");
+        }
+        if (!response.ok) throw new Error(`Xberg answered $${response.status}: $${(await response.text()).slice(0, 300)}`);
+        return response.json();
+      }
+
+      /** Asks Xberg for one reading. Long files take minutes, so this starts a job and asks until it's done. */
+      async function extract(name, bytes, settings, signal) {
+        const form = new FormData();
+        form.append('files', new Blob([bytes]), name);
+        form.append('config', JSON.stringify(settings));
+        const { job_id } = await call('/extract-async', { method: 'POST', body: form });
+        for (;;) {
+          signal?.throwIfAborted();
+          const job = await call(`/jobs/$${job_id}`);
+          if (job.state === 'failed') throw new Error(`Xberg couldn't read it: $${typeof job.error === 'string' ? job.error : JSON.stringify(job.error)}`);
+          if (job.state === 'completed') {
+            const [problem] = job.result.errors ?? [];
+            if (problem) throw new Error(`Xberg couldn't read it: $${problem.message}`);
+            return job.result.results[0];
+          }
+          await sleep(500);
+        }
+      }
+
+      /**
+       * Reads one file. Scans often contain hidden text from older software, which can be garbled, and
+       * Xberg trusts it. So this reads those pages again from the picture. That is much slower: pass
+       * rescan: false if your scans are good. Don't use Xberg's own `scanned_pages` strategy for this:
+       * in 1.5.5 it returns many pages twice, once from the hidden text and once from the picture.
+       *
+       * @param language Tesseract's codes, such as 'eng', or 'eng+fra' for both
+       * @param onPass called before each reading, with its settings and the pages it reads again
+       */
+      export async function read(name, bytes, { rescan = true, language = 'eng', onPass, signal } = {}) {
+        const settings = { ...SETTINGS, ocr: { ...SETTINGS.ocr, language } };
+        onPass?.({ pass: 1, settings });
+        const first = await extract(name, bytes, settings, signal);
+        const alreadyRead = new Set((first.pages ?? []).filter((page) => page.ocr_confidence).map((page) => page.page_number));
+        const again = (first.metadata.format?.scanned_pages ?? []).filter((page) => !alreadyRead.has(page));
+        if (!again.length || !rescan) return first;
+        const second = { ...settings, force_ocr_pages: [...again, ...alreadyRead].sort((a, b) => a - b) };
+        onPass?.({ pass: 2, settings: second, pages: second.force_ocr_pages.length, of: first.pages.length });
+        return extract(name, bytes, second, signal);
+      }
+
+      const list = (pages) => `$${pages.length === 1 ? 'page' : 'pages'} $${pages.join(', ')}`;
+
+      /**
+       * What a person should check, as { message, pages }. Xberg's quality score isn't used: it can be 1.0
+       * when pages are missing.
+       */
+      export function problems(name, bytes, result) {
+        const found = [];
+        if (name.toLowerCase().endsWith('.pdf') && !Buffer.from(bytes).subarray(-1024).includes('%%EOF')) {
+          found.push({ message: 'The end of the file is missing, so pages may be too.', pages: [] });
+        }
+        const empty = (result.pages ?? []).filter((page) => !page.content.trim() && !page.is_blank).map((page) => page.page_number);
+        if (empty.length) found.push({ message: `No text on $${list(empty)}. Look at the original: it may be a picture, blank paper or something that couldn't be read.`, pages: empty });
+        const poor = (result.processing_warnings ?? []).map(({ message }) => Number(message.match(/^Page (\d+) produced suspected OCR/)?.[1])).filter(Boolean);
+        const pages = [...new Set(poor)].filter((page) => !empty.includes(page)).sort((a, b) => a - b);
+        if (pages.length) found.push({ message: `Hard to read, so there may be mistakes: $${list(pages)}.`, pages });
+        return found;
+      }
+
+      /** The same text by paragraph, for apps that want smaller pieces than a page. Tables are left out. */
+      export function paragraphs(result) {
+        return (result.document?.nodes ?? [])
+          .filter(({ content }) => ['paragraph', 'list_item', 'heading'].includes(content.node_type))
+          .map(({ content, page }) => ({ page, kind: content.node_type, text: content.text }));
+      }
