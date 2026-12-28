@@ -84,8 +84,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:transcribe
 
 services:
   app:
@@ -248,6 +248,8 @@ Authorization: Bearer YOUR_KEY
 ## Updating
 
 The services' versions are fixed in each release of this kit. To update, change the version in your `include` lines, or run `git pull` in your copy, then `docker compose up -d`. A new version of local-embed can change embeddings: its [changelog](https://github.com/vinnyvinnyvinny/local-embed/blob/main/CHANGELOG.md) says when to regenerate the ones you have stored. local-search does that by itself.
+
+**To run the document reader with one setting,** you need 0.8 or later.
 
 **To use local-graph,** you need 0.6 or later.
 
