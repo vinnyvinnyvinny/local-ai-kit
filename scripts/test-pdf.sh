@@ -13,13 +13,16 @@ page() { docker compose -p "local-ai-kit-pdf-page-test-$$" -f pdf/page/compose.y
 example() { docker compose -p "local-ai-kit-pdf-test-$$" -f pdf/example/compose.yaml "$@"; }
 id="local-ai-kit-documents-test-$$"
 export LOCAL_AI_NETWORK="$id"
-kit() { docker compose -p "$id" -f compose.yaml "$@"; }
+# In a folder of its own, as people download only this file.
+kit() { docker compose -p "$id" -f "$files/kit/compose.yaml" "$@"; }
 trap 'code=$?; [ $code = 0 ] || { page logs --tail 20; example logs --tail 20; kit --profile documents logs --tail 20; }; kit --profile documents down -v -t 5; page down -v -t 5; example down -v -t 5; rm -r "$files"; exit $code' EXIT
 # Reads a file through the page, and prints the last thing it says.
 read_file() { curl -fsS --max-time 300 "$address/read?name=$1&rescan=${2:-1}" --data-binary @"$files/$1" | tail -n 1; }
 check() { jq -e "$1" <<<"$result" >/dev/null || { echo "Not true: $1"; echo "$result"; exit 1; }; }
 
 cp pdf/test/sample.pdf pdf/test/sample.docx "$files"
+mkdir "$files/kit"
+cp compose.yaml "$files/kit"
 head -c -30 pdf/test/sample.pdf >"$files/cut-short.pdf"
 echo 'not a PDF' >"$files/broken.pdf"
 
@@ -78,6 +81,7 @@ example down -v -t 5
 echo "== With the setting, apps outside Docker can use it, but only with the key"
 export COMPOSE_PROFILES=documents
 kit up -d --wait xberg xberg-page
+curl -fsS "$address/" | cmp - pdf/page/page.html # The copy inside compose.yaml.
 for _ in $(seq 20); do curl -fsS "$address/status" | grep -q '"ready":true' && break; sleep 1; done
 read_sample='const { read } = await import(process.argv[1]);
   const { readFileSync } = await import("node:fs");
