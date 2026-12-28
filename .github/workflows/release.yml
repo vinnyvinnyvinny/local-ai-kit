@@ -1,0 +1,24 @@
+name: Release files
+
+# The install commands download these from the newest release, at
+# https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/compose.yaml
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/build-compose.mjs --check
+      # GitHub renames files that start with a dot.
+      - run: cp .env.example env.example
+      - run: gh release upload "$TAG" compose.yaml env.example --clobber

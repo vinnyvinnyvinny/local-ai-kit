@@ -22,7 +22,7 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose 
 
 ```bash
 mkdir local-ai-kit && cd local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/compose.yaml
+curl -fLO https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/compose.yaml
 docker compose up -d
 ```
 
