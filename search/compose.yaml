@@ -1,7 +1,7 @@
 # local-search: stores text and finds it by meaning and by exact words, at http://local-search:9878.
 # https://github.com/vinnyvinnyvinny/local-search
 # It needs local-embed, so this includes it. To use one that is already running instead, set
-# SEARCH_EMBED_URL and EMBED_COPIES=0: see the README.
+# SEARCH_EMBED_URL and EMBED_COPIES=0: see docs/settings.md.
 include:
   - ../embed/compose.yaml
 

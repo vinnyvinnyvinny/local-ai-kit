@@ -30,12 +30,12 @@ for (const [folder, port] of [['embed', 9877], ['graph', 9875], ['search', 9878]
   volumes.push(section(path, 'volumes'));
 }
 
-// Only started if asked for, so each part of the document reader gets a profile.
-const onlyIfAsked = (text) => text.replace(/^(  [\w-]+:)$/gm, '$1\n    profiles: [documents]');
+// The document reader and the demo are only started if asked for, so each part of them gets a profile.
+const onlyIfAsked = (text, profile) => text.replace(/^(  [\w-]+:)$/gm, `$1\n    profiles: [${profile}]`);
 services.push(`  # The document reader: Xberg, which turns PDFs and Word files into text. It's made by others, so it's
   # only downloaded and started with COMPOSE_PROFILES=documents.
   # https://github.com/xberg-io/xberg
-${onlyIfAsked(section('pdf/compose.yaml', 'services'))}`);
+${onlyIfAsked(section('pdf/compose.yaml', 'services'), 'documents')}`);
 volumes.push(section('pdf/compose.yaml', 'volumes'));
 
 // Its page. The files it needs are at the end of compose.yaml.
@@ -45,13 +45,26 @@ page = swap(page, '    volumes:\n      - ./:/page:ro\n      - ../xberg.mjs:/xber
       - { source: xberg-page-html, target: /page/page.html }
       - { source: xberg-code, target: /xberg.mjs }
 `);
-services.push(`  # Its page, which also passes on requests from apps outside Docker.\n${onlyIfAsked(page)}`);
+services.push(`  # Its page, which also passes on requests from apps outside Docker.\n${onlyIfAsked(page, 'documents')}`);
+
+// The demo, which uses the tools above.
+const demo = swap(section('demo/compose.yaml', 'services'), '    volumes:\n      - ./:/demo:ro\n', `    configs:
+      - { source: demo-server, target: /demo/server.mjs }
+      - { source: demo-html, target: /demo/page.html }
+      - { source: demo-sample, target: /demo/sample.json }
+`);
+services.push(`  # The demo: a page that uses all five tools to answer a spoken question. It's only downloaded and
+  # started with docker compose up -d demo, or COMPOSE_PROFILES=demo.
+${onlyIfAsked(demo, 'demo')}`);
+volumes.push(section('demo/compose.yaml', 'volumes'));
 
 // Compose would replace anything after a single $.
 const config = (name, path) => `  ${name}:\n    content: |\n${indent(read(path).trimEnd().replaceAll('$', '$$$$'), 6)}`;
 
 const built = `# local-ai-kit: the local building blocks for AI apps, in one file. To start it:
 #   docker compose up -d
+# To start the demo too, then open http://localhost:9870:
+#   docker compose up -d demo
 # To change a setting, or turn something off, put it in a file called .env next to this one:
 #   https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/.env.example
 # Guides: https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/docs/README.md
@@ -74,9 +87,9 @@ networks:
     name: \${LOCAL_AI_NETWORK:-local-ai-kit}-xberg
     internal: true
 
-# The code of the document reader's page. There are no settings below here.
+# The code of the document reader's page, and of the demo. There are no settings below here.
 configs:
-${[config('xberg-page-server', 'pdf/page/server.mjs'), config('xberg-page-html', 'pdf/page/page.html'), config('xberg-code', 'pdf/xberg.mjs')].join('\n')}
+${[config('xberg-page-server', 'pdf/page/server.mjs'), config('xberg-page-html', 'pdf/page/page.html'), config('xberg-code', 'pdf/xberg.mjs'), config('demo-server', 'demo/server.mjs'), config('demo-html', 'demo/page.html'), config('demo-sample', 'demo/sample.json')].join('\n')}
 `;
 
 if (!process.argv.includes('--check')) {

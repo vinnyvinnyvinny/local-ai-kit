@@ -1,16 +1,9 @@
-# A page that shows every step from a spoken question to a spoken answer. Start it with:
-#   docker compose -f demo/compose.yaml up -d
+# The demo: a page that shows every step from a spoken question to a spoken answer, using the kit's
+# own tools. This is only part of ../compose.yaml, and doesn't run by itself. To start it there:
+#   docker compose up -d demo
 # then open http://localhost:9870
-name: local-ai-kit-demo
-
-include:
-  - ../graph/compose.yaml
-  - ../search/compose.yaml # Brings local-embed with it.
-  - ../speak/compose.yaml
-  - ../transcribe/compose.yaml
-
 services:
-  page:
+  demo:
     image: node:24-bookworm-slim
     command: node /demo/server.mjs
     init: true
@@ -23,20 +16,21 @@ services:
       - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
       # Any language model that accepts OpenAI's chat requests. The address must work from
       # inside a container, so not localhost.
-      - LLM_URL=${DEMO_LLM_URL:-http://llm:8080/v1}
+      - LLM_URL=${DEMO_LLM_URL:-http://demo-llm:8080/v1}
       - LLM_MODEL=${DEMO_LLM_MODEL:-minicpm5-2b}
       - LLM_API_KEY=${DEMO_LLM_API_KEY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on: [llm, local-graph, local-search, local-speak, local-transcribe]
+    depends_on: [demo-llm, local-graph, local-search, local-speak, local-transcribe]
     restart: unless-stopped
 
   # The language model. It isn't part of the kit: you bring your own. MiniCPM5-2B is small enough
   # for a computer without a graphics card.
-  llm:
+  demo-llm:
     image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0
     # 0 turns it off, when you use another one.
     scale: ${DEMO_LLM_COPIES:-1}
+    pull_policy: ${DEMO_LLM_PULL:-missing}
     # Uses half of the processor's threads. With all of them, it slows to a crawl whenever anything
     # else is busy.
     entrypoint: ["sh", "-c", "exec /app/llama-server --threads $$(( ($$(nproc) + 1) / 2 ))"]
@@ -49,10 +43,10 @@ services:
       - LLAMA_ARG_REASONING=off # Thinking first would take a slower computer minutes.
       - LLAMA_ARG_UI=false
     volumes:
-      - llm-models:/models
+      - demo-llm-models:/models
     mem_limit: 3g
     memswap_limit: 3g
     restart: unless-stopped
 
 volumes:
-  llm-models:
+  demo-llm-models:

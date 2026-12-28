@@ -11,6 +11,12 @@ From nothing to a working request in about ten minutes, most of it downloading. 
 | Turn text into embeddings, to compare or store myself | [local-embed](embed.md) | `http://localhost:9877` |
 | Get text out of PDFs and Word files | [The document reader](../pdf/README.md) | `http://localhost:9873` |
 
+**Is an AI agent doing this for you?** Point it to [the pages for agents](../agents/README.md) instead, at this address:
+
+```text
+https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/agents/README.md
+```
+
 ## What you need
 
 - **Docker with Compose 2.23.1 or newer.** Check with `docker compose version`. [Docker Desktop](https://docs.docker.com/get-started/get-docker/) includes it.
@@ -25,7 +31,7 @@ You don't need a graphics card, an account or an API key. Intel, AMD and ARM pro
 <!-- not run by the test -->
 ```bash
 mkdir local-ai-kit && cd local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.10.0/compose.yaml
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/compose.yaml
 docker compose up -d
 ```
 
@@ -42,7 +48,7 @@ Settings go in a file called `.env`, next to `compose.yaml`. This downloads one 
 
 <!-- not run by the test -->
 ```bash
-curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.10.0/.env.example
+curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.11.0/.env.example
 ```
 
 Remove the `#` in front of the ones you want, then run `docker compose up -d` again. For example:
@@ -98,7 +104,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.10.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.11.0:search
 
 services:
   app:
@@ -223,5 +229,5 @@ docker compose up -d     # Start again, or apply a change to .env
 
 ## Next
 
-- **Settings, API keys and updating:** see [the main README](../README.md#settings).
-- **See everything work together:** [the demo](../README.md#try-the-demo) answers a spoken question aloud.
+- **Settings, API keys and updating:** see [Settings](settings.md) and [Updating](updating.md).
+- **See everything work together:** [the demo](../README.md#try-it) answers a spoken question aloud.

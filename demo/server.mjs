@@ -9,6 +9,10 @@ const SEARCH = 'http://local-search:9878';
 const SPEAK = 'http://local-speak:9879';
 const TRANSCRIBE = 'http://local-transcribe:9876';
 
+// The demo shares local-search and local-graph with everything else that uses them, so what it stores
+// has a name nobody else would choose. Loading data replaces it.
+const COLLECTION = 'local-ai-kit-demo';
+
 const PAGE = readFileSync(new URL('page.html', import.meta.url));
 const SAMPLE = readFileSync(new URL('sample.json', import.meta.url));
 
@@ -62,7 +66,7 @@ function readData({ notes, links }) {
   return { documents, links: parsed };
 }
 
-/** Starts a collection again, so that nothing is left from the data before. */
+/** Deletes one of the demo's own collections, so that nothing is left from the data before. */
 async function empty(url) {
   const response = await fetch(url, { method: 'DELETE', headers: LOCAL_AI_API_KEY ? { authorization: `Bearer ${LOCAL_AI_API_KEY}` } : {} })
     .catch(() => { throw new Problem(`Can't reach ${new URL(url).host}. It may still be starting.`); });
@@ -70,17 +74,17 @@ async function empty(url) {
 }
 
 async function load({ documents, links }, step) {
-  await step('store-notes', `PUT ${SEARCH}/collections/demo/documents`, { documents, wait: true }, async body => {
-    await empty(`${SEARCH}/collections/demo`);
-    const { searchable } = await (await call(`${SEARCH}/collections/demo/documents`, body, { method: 'PUT' })).json();
+  await step('store-notes', `PUT ${SEARCH}/collections/${COLLECTION}/documents`, { documents, wait: true }, async body => {
+    await empty(`${SEARCH}/collections/${COLLECTION}`);
+    const { searchable } = await (await call(`${SEARCH}/collections/${COLLECTION}/documents`, body, { method: 'PUT' })).json();
     return { notes: documents.length, searchable };
   });
-  await step('store-links', `PUT ${GRAPH}/collections/demo/sources/page`, { links, allow_new_types: true }, async body => {
-    await empty(`${GRAPH}/collections/demo`);
-    await call(`${GRAPH}/collections/demo/sources/page`, body, { method: 'PUT' });
+  await step('store-links', `PUT ${GRAPH}/collections/${COLLECTION}/sources/page`, { links, allow_new_types: true }, async body => {
+    await empty(`${GRAPH}/collections/${COLLECTION}`);
+    await call(`${GRAPH}/collections/${COLLECTION}/sources/page`, body, { method: 'PUT' });
     // A label on every thing makes it possible to list them all: see thingsNamedIn.
     const names = [...new Set(links.flatMap(link => [link.from, link.to]))];
-    await call(`${GRAPH}/collections/demo/things`, { things: names.map(id => ({ id, labels: { page: true } })) }, { method: 'PUT' });
+    await call(`${GRAPH}/collections/${COLLECTION}/things`, { things: names.map(id => ({ id, labels: { page: true } })) }, { method: 'PUT' });
     return { links: links.length, things: names.length };
   });
 }
@@ -104,9 +108,9 @@ const list = names => [...names].sort((a, b) => a.localeCompare(b)).join(', ');
 
 /** What depends on a thing, and what it depends on, following the arrows one way at a time. */
 async function connections(from, signal) {
-  const { types } = await (await call(`${GRAPH}/collections/demo`, undefined, { method: 'GET', signal })).json();
+  const { types } = await (await call(`${GRAPH}/collections/${COLLECTION}`, undefined, { method: 'GET', signal })).json();
   const question = way => ({ from, steps: 3, follow: Object.fromEntries(types.map(({ type }) => [type, way])) });
-  const ask = async body => (await call(`${GRAPH}/collections/demo/connected`, body, { signal })).json();
+  const ask = async body => (await call(`${GRAPH}/collections/${COLLECTION}/connected`, body, { signal })).json();
   const [after, before] = await Promise.all([ask(question('out')), ask(question('in'))]);
   const facts = [];
   const direct = {};
@@ -154,15 +158,15 @@ async function answer({ question, audio, sayIt }, step, send, signal) {
     return { size: numbers.length, numbers: numbers.slice(0, 48) };
   });
 
-  const { results } = await step('search', `POST ${SEARCH}/collections/demo/search`, { query: question, limit: 3 }, async body => {
-    const { results } = await (await call(`${SEARCH}/collections/demo/search`, body, { signal })).json();
+  const { results } = await step('search', `POST ${SEARCH}/collections/${COLLECTION}/search`, { query: question, limit: 3 }, async body => {
+    const { results } = await (await call(`${SEARCH}/collections/${COLLECTION}/search`, body, { signal })).json();
     // A small model repeats notes that have nothing to do with the question, so leave those out.
     return { results: results.map(result => ({ ...result, used: result.score >= results[0].score - 0.1 })) };
   });
   if (!results.length) throw new Problem('There are no notes to search. Load the sample data first.');
 
-  const { facts } = await step('graph', `POST ${GRAPH}/collections/demo/connected`, undefined, async () => {
-    const things = await (await call(`${GRAPH}/collections/demo/find`, { filter: { page: true } }, { signal })).json();
+  const { facts } = await step('graph', `POST ${GRAPH}/collections/${COLLECTION}/connected`, undefined, async () => {
+    const things = await (await call(`${GRAPH}/collections/${COLLECTION}/find`, { filter: { page: true } }, { signal })).json();
     const names = things.results.map(({ id }) => id);
     // Start from what the question names. If it names nothing, start from what the best note names.
     let start = namesIn(question, names);
@@ -223,8 +227,9 @@ async function status() {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(3000), headers: LLM_API_KEY && url.startsWith(LLM_URL) ? { authorization: `Bearer ${LLM_API_KEY}` } : {} });
       return ready(response, await response.json().catch(() => ({}))) ? 'ready' : 'waiting';
-    } catch {
-      return 'waiting';
+    } catch (error) {
+      // A container that isn't there has no address.
+      return ['ENOTFOUND', 'EAI_AGAIN'].includes(error.cause?.code) ? 'missing' : 'waiting';
     }
   };
   const model = (_, body) => body.model_ready === true;
@@ -274,7 +279,7 @@ async function stream(response, work) {
   } catch (error) {
     if (!stopped.signal.aborted) {
       if (!(error instanceof Problem)) console.error(error);
-      send({ step: current, state: 'failed', error: error instanceof Problem ? error.message : 'Something went wrong. The page container\'s log says more.' });
+      send({ step: current, state: 'failed', error: error instanceof Problem ? error.message : 'Something went wrong. To see more, run: docker compose logs demo' });
     }
   }
   response.end();
@@ -295,6 +300,10 @@ const server = createServer(async (request, response) => {
     if (route === 'POST /load') {
       const data = readData(JSON.parse(await read(request)));
       return await stream(response, step => load(data, step));
+    }
+    if (route === 'POST /delete') {
+      await Promise.all([empty(`${SEARCH}/collections/${COLLECTION}`), empty(`${GRAPH}/collections/${COLLECTION}`)]);
+      return reply(200, 'application/json', '{}');
     }
     if (route === 'POST /ask') {
       const body = await read(request);

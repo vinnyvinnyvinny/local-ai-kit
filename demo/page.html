@@ -75,7 +75,7 @@ audio{width:100%;max-width:420px;height:38px;margin-top:4px}
 <body>
 <div class="wrap">
 <h1>Ask your notes a question</h1>
-<p class="intro muted">Speak a question and hear the answer. Each step below is a request to a separate service, all running on this computer.</p>
+<p class="intro muted">Speak a question and hear the answer. Each step below is a request to one of the kit's tools, running on this computer.</p>
 <div class="services" id="services" aria-live="polite"></div>
 
 <section class="card">
@@ -86,7 +86,8 @@ audio{width:100%;max-width:420px;height:38px;margin-top:4px}
     <div><label for="links">Links, one per line</label><textarea id="links" spellcheck="false"></textarea></div>
   </div>
   <p class="muted">Links point at the thing that depends on the other: pancakes need eggs, so it's <code>eggs &gt; used in &gt; pancakes</code>.</p>
-  <div class="row gap"><button id="load">Load this data</button></div>
+  <div class="row gap"><button id="load">Load this data</button><button class="quiet" id="delete">Delete it</button><span class="muted" id="delete-hint" aria-live="polite"></span></div>
+  <p class="muted gap">It goes into your local-search and local-graph, in a collection called <code>local-ai-kit-demo</code>. Nothing else you have stored there is touched.</p>
   <ol class="gap" id="load-steps" hidden></ol>
 </section>
 
@@ -275,20 +276,35 @@ const json = body => ({ headers: { 'content-type': 'application/json' }, body: J
 let loaded = false, busy = false, ready = {};
 function update() {
   const all = Object.values(ready).length > 0 && Object.values(ready).every(state => state === 'ready');
-  $('load').disabled = busy || ready.search !== 'ready' || ready.graph !== 'ready';
+  $('load').disabled = $('delete').disabled = busy || ready.search !== 'ready' || ready.graph !== 'ready';
   for (const control of [$('record'), $('question'), $('send'), ...$('samples').children]) control.disabled = busy || !loaded || !all;
   if (recorder) $('record').disabled = false;
-  $('ask-hint').textContent = !loaded ? 'Load the data first.' : all ? 'Everything happens on this computer, unless you chose an online language model.' : 'Waiting for the services above. The first time, they download their models.';
+  $('ask-hint').textContent = !loaded ? 'Load the data first.' : all ? 'Everything happens on this computer, unless you chose an online language model.' : 'Waiting for the tools above. The first time, they download their models.';
 }
 
 $('load').onclick = async () => {
   busy = true; loaded = false; update();
+  $('delete-hint').textContent = '';
   build($('load-steps'), LOAD);
   $('load-steps').hidden = false;
   try {
     loaded = await run('load', json({ notes: $('notes').value, links: $('links').value }));
   } catch (error) {
     $('load-steps').replaceChildren(el('li', { className: 'error', textContent: error.message }));
+  }
+  busy = false; update();
+};
+
+$('delete').onclick = async () => {
+  busy = true; update();
+  try {
+    const response = await fetch('delete', { method: 'POST' });
+    if (!response.ok) throw new Error(await response.text());
+    loaded = false;
+    $('load-steps').hidden = true;
+    $('delete-hint').textContent = 'The demo\'s data is deleted.';
+  } catch (error) {
+    $('delete-hint').textContent = error.message;
   }
   busy = false; update();
 };
@@ -349,7 +365,7 @@ async function check() {
     const { model, ...states } = await (await fetch('status')).json();
     ready = states;
     $('services').replaceChildren(...Object.entries(states).map(([id, state]) =>
-      el('span', { className: state, textContent: `${NAMES[id] ?? model}${state === 'ready' ? '' : ': starting, or downloading its model'}` })));
+      el('span', { className: state, textContent: `${NAMES[id] ?? model}${{ ready: '', missing: ': not running. Is it turned off in .env?' }[state] ?? ': starting, or downloading its model'}` })));
   } catch {
     ready = {};
     $('services').textContent = 'The page has lost its server. Is the container still running?';
