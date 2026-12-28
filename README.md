@@ -10,6 +10,10 @@
 | [local-speak](https://github.com/vinnyvinnyvinny/local-speak) | Text to speech | `http://local-speak:9879` | 65 MB | 1.1 GB |
 | [local-transcribe](https://github.com/vinnyvinnyvinny/local-transcribe) | Speech to text | `http://local-transcribe:9876` | 630 MB | 3.3 GB |
 
+[![The demo page: sample notes and links are loaded, then a question about a supplier is asked aloud, turned into text, looked up in the notes and links, answered in writing, and read aloud](demo/demo.gif)](#try-the-demo)
+
+*[The demo](#try-the-demo) answers a spoken question using all five services and a small language model. Recorded on a two-core laptop that was busy with other work, with the waits shortened. There is no sound here, but there is in the demo.*
+
 **What they save you.** Each one takes care of a job you would otherwise build and look after yourself: choosing and running a model, keeping within memory limits, storing the results, and testing it all. Your app just sends web requests.
 
 - **Let people ask questions about their own notes or documents:** local-search finds the right passages, and keeps its index up to date as the text changes.
