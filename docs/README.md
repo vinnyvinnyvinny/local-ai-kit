@@ -78,7 +78,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:search
 
 services:
   app:
@@ -138,6 +138,33 @@ To remove it, with its models and everything it stored:
 ```bash
 docker compose down -v
 ```
+
+## Let other devices connect
+
+When the services [run on their own](#1-start-the-services), only your computer can reach them. To open them to your network, first make a key:
+
+```bash
+openssl rand -hex 32
+```
+
+Put both of these in a file called `.env` in the `local-ai-kit` folder, then run `docker compose up -d`:
+
+```text
+LOCAL_AI_BIND_ADDRESS=0.0.0.0
+LOCAL_AI_API_KEY=your-key
+```
+
+From another device, use your computer's IP address, and send the key with every request:
+
+<!-- not run by the test -->
+```bash
+curl http://192.168.1.20:9878/collections -H 'Authorization: Bearer your-key'
+```
+
+- **Don't leave out the key.** Without it, anyone on your network can use the services, and read or delete what is stored.
+- **Nothing is encrypted on its way,** including the key. Only do this on a network you trust, or put a proxy with HTTPS in front.
+- **To connect by name instead of IP address,** add the name to `LOCAL_AI_ALLOWED_HOSTS`. Otherwise the answer is error `403`.
+- **The document reader isn't included.** It can only be reached from your computer.
 
 ## When something goes wrong
 

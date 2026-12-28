@@ -71,8 +71,8 @@ services:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:pdf
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.8.0:search
 ```
 
 ## Share it between apps
