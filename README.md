@@ -279,9 +279,31 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 `docker compose down` keeps the models and your data. **Adding `-v` deletes them, including everything stored in local-search and local-graph,** any voices you added to local-speak, and everything else your app keeps in Docker volumes.
 
+## What stays the same
+
+**This is the promise from version 1.0.0 on.** Until then, a new version can still change anything, and its [release notes](https://github.com/vinnyvinnyvinny/local-ai-kit/releases) say so.
+
+Anything that would break an app written for 1.0.0 waits for 2.0.0. That covers:
+
+- **Installing:** one `compose.yaml` to download, or a folder to include for each tool.
+- **Addresses:** the services' names, their ports, and the `local-ai-kit` network.
+- **Settings:** the names and defaults in [.env.example](.env.example).
+- **The services' APIs:** a new major version of any service, such as local-search 2.0.0, also means a new major version of the kit.
+- **Your data:** updating keeps the models, and everything you stored.
+
+**These can change at any time:**
+
+- **The document reader,** including its settings and [xberg.mjs](pdf/xberg.mjs). It depends on Xberg, which is made by others and will change its addresses in version 2.
+- The demo, the examples, and the browser pages.
+- The order of search results, what a voice sounds like, and the exact words of a transcript.
+- Embeddings you store yourself. The release notes say when they need making again.
+- The oldest version of Docker Compose it works with. The release notes say if that changes.
+
+**Going back to an older version isn't promised.** Export your collections before updating if you may want to.
+
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed. `scripts/test-docs.sh` runs the commands and code in [the guides](docs/README.md). It needs ports 19875 to 19879, and downloads about 970 MB of models.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed. `scripts/test-docs.sh` runs the commands and code in [the guides](docs/README.md). It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-upgrade.sh` stores data with the last release, updates to this copy, and checks that it is all still there. It uses the same ports, and downloads about 200 MB of models.
 
 ## Licence
 
