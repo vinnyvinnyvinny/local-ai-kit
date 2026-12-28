@@ -20,6 +20,7 @@
 - **Talk to your app, and hear it answer:** local-transcribe turns speech into text, and local-speak reads the reply aloud.
 - **Answer questions about how things are connected:** local-graph gives exact answers, such as every machine that depends on one supplier, and says whether the list is complete. [An example with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit).
 - **Search recordings:** transcribe them with local-transcribe, then store the text in local-search.
+- **Search PDFs and Word files:** [a guide](pdf/README.md) shows how to read them with Xberg, a separate free tool, then store the text in local-search. It has [a page to try it on your own files](pdf/README.md#try-it-in-your-browser).
 
 **Your data stays on your computer,** and there is no charge for each request.
 
@@ -248,7 +249,7 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed.
 
 ## Licence
 

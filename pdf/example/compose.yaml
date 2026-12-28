@@ -1,0 +1,26 @@
+# Reads the PDFs and Word files in ./files, and makes them searchable. Try it with:
+#   docker compose run --rm app
+name: local-ai-kit-pdf
+
+include:
+  - ../compose.yaml
+  - ../../search/compose.yaml # Brings local-embed with it.
+
+services:
+  app:
+    image: node:24-bookworm-slim
+    command: ["node", "/app/read.mjs"]
+    environment:
+      - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
+      - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
+      # 0 trusts the hidden text in scans, which is much faster. See the README.
+      - RESCAN=${RESCAN:-1}
+    volumes:
+      - ./read.mjs:/app/read.mjs:ro
+      - ../xberg.mjs:/app/xberg.mjs:ro
+      - ./files:/files:ro
+    # default reaches local-search, and xberg reaches Xberg.
+    networks: [default, xberg]
+    depends_on:
+      xberg: { condition: service_healthy }
+      local-search: { condition: service_healthy }
