@@ -40,7 +40,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-graph
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.2.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.3.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}
@@ -53,6 +53,7 @@ services:
       - GRAPH_MAX_IMPORT_MB=${GRAPH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     stop_grace_period: 30s
@@ -64,7 +65,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-search
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.5.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.6.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}
@@ -80,6 +81,7 @@ services:
       - SEARCH_MAX_IMPORT_MB=${SEARCH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - READ_API_KEY=${SEARCH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -114,7 +114,7 @@ Authorization: Bearer YOUR_KEY
 
 - OpenAI's libraries send it this way if you give it to them as their API key. The browser pages ask for it.
 - To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](../example/compose.yaml) does.
-- Whoever has this key can use every service, and read, change and delete all that is stored. To limit that, [give a tool its own key](#a-key-for-each-tool).
+- Whoever has this key can use every service, and read, change and delete all that is stored. To limit that, [give a tool its own key](#a-key-for-each-tool), or give apps [a key that can only read](#a-read-only-key).
 - **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
 - If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
 
@@ -137,6 +137,21 @@ Here local-graph has its own key, local-speak needs none, and the other three us
 - **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, anyone on your network can use a tool that has no key.** For local-graph and local-search, that includes deleting what is stored.
 - local-search and the demo send each tool the right key by themselves. Your app needs the key of each tool that it uses.
 - The document reader always uses `LOCAL_AI_API_KEY`.
+
+### A read-only key
+
+local-graph and local-search store your data, so they can have a second key that can't add, change or delete anything. Give it to apps and AI agents that only look things up. Make another key, and put it next to the main one:
+
+```text
+LOCAL_AI_API_KEY=main-key
+LOCAL_AI_READ_API_KEY=read-only-key
+```
+
+- It can search, ask questions, list and export. Anything else answers `403`, with the code `read_only_key`.
+- **It can read everything that is stored.** It protects against damage, not against seeing things.
+- The other three tools store none of your app's data, and don't accept it.
+- For one of its own, use `GRAPH_READ_API_KEY` or `SEARCH_READ_API_KEY`. Empty means none.
+- **It needs a main key.** local-graph and local-search don't start with only this one, because anyone could then make changes without a key. So if you turn off the main key for one of them, such as `GRAPH_API_KEY=`, turn this off there too: `GRAPH_READ_API_KEY=`.
 
 ## Apps in other Compose projects
 
