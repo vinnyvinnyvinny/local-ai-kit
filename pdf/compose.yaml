@@ -1,0 +1,51 @@
+# Xberg: turns PDFs and Word files into text, at http://xberg:8000. See README.md.
+# https://github.com/xberg-io/xberg. It isn't part of local-ai-kit, so check its licence and changes yourself.
+services:
+  # Downloads the 6.8 MB model that finds sideways pages, checks it, then stops.
+  xberg-model:
+    image: &image ghcr.io/xberg-io/xberg:1.5.5-core
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        repo=/app/.xberg/huggingface/hub/models--xberg-io--paddleocr-onnx-models
+        commit=bc5ec866cf0e798e667808dfa51b0ba8ad0dafc8
+        name=v2/classifiers/PP-LCNet_x1_0_doc_ori.onnx
+        sum=6b742aebce6f0f7f71f747931ac7becfc7c96c51641e14943b291eeb334e7947
+        file=$$repo/snapshots/$$commit/$$name
+        if echo "$$sum  $$file" | sha256sum -c >/dev/null 2>&1; then exit 0; fi
+        mkdir -p "$$(dirname $$file)" $$repo/refs
+        curl -fsSL --retry 3 -o $$file.part https://huggingface.co/xberg-io/paddleocr-onnx-models/resolve/$$commit/$$name
+        echo "$$sum  $$file.part" | sha256sum -c
+        mv $$file.part $$file
+        printf %s $$commit > $$repo/refs/main
+    healthcheck: { disable: true }
+    volumes:
+      - xberg-models:/app/.xberg/huggingface
+
+  xberg:
+    # Fixed on purpose. Version 2 will have different addresses and settings.
+    image: *image
+    environment:
+      # Xberg won't start without a key. Nothing outside the xberg network can reach it.
+      - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
+      # Stops it looking for other models.
+      - HF_HUB_OFFLINE=1
+      # The largest file, in bytes: 500 MB.
+      - XBERG_MAX_REQUEST_BODY_BYTES=524288000
+      - XBERG_MAX_MULTIPART_FIELD_BYTES=524288000
+    volumes:
+      - xberg-models:/app/.xberg/huggingface:ro
+    networks: [xberg]
+    mem_limit: ${XBERG_MEMORY_LIMIT:-4g}
+    memswap_limit: ${XBERG_MEMORY_LIMIT:-4g}
+    depends_on:
+      xberg-model: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  xberg-models:
+
+networks:
+  # No way out to the internet.
+  xberg:
+    internal: true

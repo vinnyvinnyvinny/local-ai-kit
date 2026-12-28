@@ -1,0 +1,25 @@
+# A page for trying Xberg on your own PDFs and Word files. Start it with:
+#   docker compose -f pdf/page/compose.yaml up -d
+# then open http://localhost:9873
+name: local-ai-kit-pdf-page
+
+include:
+  - ../compose.yaml
+
+services:
+  page:
+    image: node:24-bookworm-slim
+    command: node /page/server.mjs
+    init: true
+    volumes:
+      - ./:/page:ro
+      - ../xberg.mjs:/xberg.mjs:ro
+    ports:
+      # Only this computer can connect.
+      - "127.0.0.1:${PDF_PAGE_PORT:-9873}:9873"
+    environment:
+      - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
+    # default lets the browser in, and xberg reaches Xberg.
+    networks: [default, xberg]
+    depends_on: [xberg]
+    restart: unless-stopped

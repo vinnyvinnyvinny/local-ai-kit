@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDFs and Word files, read by Xberg</title>
+<style>
+:root {
+  color-scheme: dark;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --border: #334155;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --radius: 10px;
+  --shadow: 0 4px 6px -1px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:28px 20px}
+.wrap{max-width:700px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+header>div{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-muted)}
+h1{font-size:18px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--surface-2);flex-shrink:0}
+.dot.ok{background:var(--success)}.dot.warn{background:var(--warning)}.dot.err{background:var(--danger)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+h2,label.name{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted)}
+h2{margin-bottom:14px}
+label.name{margin-bottom:4px;letter-spacing:.05em}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.row>.grow{flex:1;min-width:150px}
+.gap{margin-top:12px}
+.muted{font-size:13px;color:var(--text-muted);line-height:1.5}
+.error{font-size:13px;color:var(--danger);line-height:1.5}
+.card a{color:#a5b4fc}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border:1px solid transparent;border-radius:7px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+.btn:hover:not(:disabled){background:var(--primary-dark)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.quiet{padding:5px 12px;font-size:12px;border-radius:6px;background:transparent;border-color:var(--border);color:var(--text-muted)}
+.btn.quiet:hover:not(:disabled){background:var(--surface-2);color:var(--text)}
+select{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:7px;color:var(--text);font:inherit;font-size:14px;padding:9px 12px}
+:focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+.drop{display:block;border:1px dashed #64748b;border-radius:8px;padding:26px 16px;text-align:center;font-size:14px;line-height:1.5;cursor:pointer;overflow-wrap:anywhere}
+.drop:hover,.drop.over{background:var(--surface-2)}
+.drop:focus-within{outline:2px solid #818cf8;outline-offset:2px}
+.drop input{position:absolute;opacity:0;pointer-events:none}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--primary)}
+.verdict{font-size:16px;font-weight:600}
+.problem{border-left:3px solid var(--warning);padding:2px 0 2px 12px;font-size:14px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+.piece{padding:12px 0;border-top:1px solid var(--border)}
+.piece-head{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.tag{font-size:11px;font-weight:600;border:1px solid #64748b;border-radius:20px;padding:1px 8px;color:var(--text-muted)}
+.piece p{font-size:14px;line-height:1.5;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:18em;overflow-y:auto}
+summary{cursor:pointer;font-size:13px;color:var(--text-muted)}
+pre{font:12px/1.5 ui-monospace,monospace;background:var(--bg);border-radius:7px;padding:12px;margin-top:10px;overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere}
+.credits li{margin:8px 0 0 18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><div class="dot" id="dot"></div><h1>PDFs and Word files, read by Xberg</h1></div>
+    <div><span id="status" role="status">Connecting…</span><span id="version"></span></div>
+  </header>
+
+  <section class="card">
+    <h2>Read a file</h2>
+    <form id="form">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".pdf,.docx">
+        <span id="chosen">Choose a PDF or Word file, or drop one here</span>
+      </label>
+      <div class="row gap">
+        <div class="grow"><label class="name" for="language">Language, for scans</label>
+          <select id="language">
+            <option value="eng">English</option>
+            <option value="ara">Arabic</option>
+            <option value="chi_sim">Chinese, simplified</option>
+            <option value="chi_tra">Chinese, traditional</option>
+            <option value="fra">French</option>
+            <option value="deu">German</option>
+            <option value="hin">Hindi</option>
+            <option value="ita">Italian</option>
+            <option value="jpn">Japanese</option>
+            <option value="por">Portuguese</option>
+            <option value="rus">Russian</option>
+            <option value="spa">Spanish</option>
+          </select></div>
+        <button class="btn" id="go" disabled>Read</button>
+      </div>
+      <label class="check gap"><input type="checkbox" id="rescan" checked>
+        <span>Read scanned pages again from the picture. Slower, but old scans often hide garbled text.</span></label>
+    </form>
+    <p class="gap" id="progress" role="status" hidden></p>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>Result</h2>
+    <p class="verdict" id="verdict" tabindex="-1"></p>
+    <p class="muted" id="summary"></p>
+    <div id="problems"></div>
+    <div class="row gap">
+      <div class="grow"><label class="name" for="by">Show the text by</label>
+        <select id="by"><option value="pages">Page</option><option value="paragraphs">Paragraph</option></select></div>
+      <button class="btn quiet" id="copy">Copy all the text</button>
+    </div>
+    <p class="muted gap" id="note"></p>
+    <div class="gap" id="pieces"></div>
+    <button class="btn quiet gap" id="more" hidden></button>
+    <details class="gap"><summary>What was sent to Xberg</summary><pre id="sent"></pre></details>
+  </section>
+
+  <section class="card credits">
+    <h2>What does the work</h2>
+    <p class="muted">The reading is done by tools that others make. None of them is part of local-ai-kit:</p>
+    <ul class="muted">
+      <li><a href="https://github.com/xberg-io/xberg">Xberg</a> opens the files, and finds the text, tables and pages.</li>
+      <li><a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a>, which comes with Xberg, reads scans and pictures.</li>
+      <li>A small model from <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a> finds pages that are sideways.</li>
+    </ul>
+    <p class="muted gap">local-ai-kit adds the settings, the second reading of scans, and the checks for missing text. Files stay on this computer, and Xberg can't reach the internet. This page keeps nothing.</p>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STEP = 50;
+let file, answer, shown, busy = false, ready = false;
+
+// Everything from a file is shown with textContent, so it can never run as code.
+function make(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
+const time = s => s < 60 ? count(Math.max(1, Math.round(s)), 'second') : Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
+
+async function refresh() {
+  try {
+    const state = await (await fetch('/status')).json();
+    ready = state.ready;
+    $('dot').className = 'dot ' + (ready ? 'ok' : 'warn');
+    $('status').textContent = ready ? 'Ready' : 'Waiting for Xberg';
+    $('version').textContent = state.version ? 'Xberg ' + state.version : '';
+  } catch {
+    ready = false;
+    $('dot').className = 'dot err';
+    $('status').textContent = 'Offline';
+  }
+  update();
+}
+function update() { $('go').disabled = busy || !ready || !file; }
+
+function choose(next) {
+  if (!next) return;
+  file = next;
+  $('chosen').textContent = file.name + ' (' + (file.size / 1e6).toFixed(1) + ' MB)';
+  update();
+}
+$('file').onchange = () => choose($('file').files[0]);
+$('drop').ondragover = event => { event.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = event => { event.preventDefault(); $('drop').classList.remove('over'); choose(event.dataTransfer.files[0]); };
+
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !file) return;
+  busy = true;
+  update();
+  $('result').hidden = true;
+  $('sent').textContent = '';
+  const progress = $('progress');
+  progress.hidden = false;
+  progress.className = 'gap muted';
+  const name = file.name, started = Date.now();
+  let doing = 'Sending the file';
+  const tick = () => { progress.textContent = doing + '… ' + time((Date.now() - started) / 1000); };
+  tick();
+  const timer = setInterval(tick, 1000);
+  let failed;
+  try {
+    const query = new URLSearchParams({ name, language: $('language').value, rescan: $('rescan').checked ? '1' : '0' });
+    const response = await fetch('/read?' + query, { method: 'POST', body: file });
+    if (!response.ok) throw new Error(await response.text());
+    let waiting = '', last;
+    const decoder = new TextDecoder();
+    for (const reader = response.body.getReader();;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      waiting += decoder.decode(value, { stream: true });
+      const lines = waiting.split('\n');
+      waiting = lines.pop();
+      for (const line of lines) {
+        last = JSON.parse(line);
+        if (last.pass) {
+          doing = last.pass === 1 ? 'Xberg is reading the file' : 'Reading ' + count(last.pages, 'scanned page') + ' again, about a second each';
+          $('sent').textContent += (last.pass === 1 ? '' : '\n\n') + 'POST /extract-async\nfiles: ' + name + '\nconfig: ' + JSON.stringify(last.settings, null, 1);
+          tick();
+        }
+      }
+    }
+    if (last?.error) throw new Error(last.error);
+    if (!last?.done) throw new Error('The connection closed before the file was read.');
+    answer = last;
+    show(name);
+  } catch (error) {
+    failed = error.message;
+  }
+  clearInterval(timer);
+  busy = false;
+  update();
+  progress.hidden = !failed;
+  if (failed) {
+    progress.className = 'gap error';
+    progress.textContent = 'Not read. ' + failed;
+  }
+};
+
+function show(name) {
+  const { pages, problems, seconds } = answer;
+  const isPdf = pages[0]?.page !== null, text = pages.some(page => page.text);
+  $('verdict').textContent = !text ? 'No text found' : problems.length ? 'Read, but some of it needs checking' : 'Read, and nothing looks wrong';
+  const scans = pages.filter(page => page.scan).length, blank = pages.filter(page => page.blank).length;
+  $('summary').textContent = name + ': ' + [isPdf && count(pages.length, 'page'), scans && scans.toLocaleString() + ' read from a picture', blank && blank.toLocaleString() + ' blank', time(seconds)].filter(Boolean).join(', ') + '.' +
+    (problems.length ? '' : " These checks can't tell whether every word is right.");
+  $('problems').replaceChildren(...problems.map(({ message }) => make('p', 'problem', message)));
+  $('result').hidden = false;
+  list();
+  $('verdict').focus();
+}
+
+function list() {
+  const by = $('by').value;
+  $('note').textContent = by === 'paragraphs' ? 'Tables are left out here. A paragraph that runs onto the next page is shown as two.' : answer.pages[0]?.page === null ? 'Word files have no fixed pages, so this is all the text.' : '';
+  $('note').hidden = !$('note').textContent;
+  $('pieces').replaceChildren();
+  shown = 0;
+  more();
+}
+function more() {
+  const pieces = answer[$('by').value];
+  for (const piece of pieces.slice(shown, shown + STEP)) {
+    const box = make('div', 'piece'), head = make('div', 'piece-head');
+    const title = [piece.page && 'Page ' + piece.page, piece.kind && piece.kind.replace('_', ' ')].filter(Boolean).join(', ');
+    if (title) head.append(make('span', '', title));
+    if (piece.scan) head.append(make('span', 'tag', 'from a picture'));
+    box.append(head, make('p', piece.text ? '' : 'muted', piece.text || (piece.blank ? 'Blank page' : 'No text')));
+    $('pieces').append(box);
+  }
+  shown = Math.min(shown + STEP, pieces.length);
+  $('more').hidden = shown >= pieces.length;
+  $('more').textContent = 'Show more (' + shown.toLocaleString() + ' of ' + pieces.length.toLocaleString() + ' shown)';
+}
+$('by').onchange = list;
+$('more').onclick = more;
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(answer.pages.map(page => page.text).join('\n\n'));
+    $('copy').textContent = 'Copied';
+  } catch {
+    $('copy').textContent = "Couldn't copy";
+  }
+  setTimeout(() => { $('copy').textContent = 'Copy all the text'; }, 2000);
+};
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
