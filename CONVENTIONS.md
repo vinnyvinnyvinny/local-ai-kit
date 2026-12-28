@@ -1,0 +1,55 @@
+# How the tools stay consistent
+
+The five services are separate projects, but should feel like one. These are the rules they share. `scripts/test-consistency.sh` checks the ones marked ✓ against the real images, whenever this kit or a version in it changes.
+
+**To add something that two tools could share, use the word that is here already.** If there isn't one, add it here first, then to the tools.
+
+## Every tool
+
+| Rule | |
+|---|---|
+| `GET /health` needs no key, and has `status` and `version` | ✓ |
+| A tool with a model says `model_ready` in `/health`. local-graph has no model, so it doesn't | ✓ |
+| With an API key set, everything but `/` and `/health` needs `Authorization: Bearer KEY`. Without it: `401`, `invalid_api_key` | ✓ |
+| A host name or website that isn't allowed: `403`, `forbidden` | ✓ |
+| An address that doesn't exist: `404`, `not_found` | ✓ |
+| A body that isn't JSON: `400`, `invalid_request` | ✓ |
+| A request that says it is JSON, but is empty, isn't refused for that | ✓ |
+| Errors are `{ "error": "A message for people", "code": "a_fixed_name" }`. An app goes by `code`, so it never changes. The message can | ✓ |
+| Under `/v1`, errors have OpenAI's shape instead | ✓ |
+| Names use `lower_case_with_underscores` | |
+
+## Tools that store things
+
+local-graph and local-search.
+
+| Rule | |
+|---|---|
+| Things are kept in collections, at `/collections/:name` | ✓ |
+| `complete` is `true` only if an answer has everything that matches | ✓ |
+| If `complete` is `false`, `stopped_by` says why, such as `limit`. If it is `true`, there is no `stopped_by` | ✓ |
+| `limit` is the most results to return | ✓ |
+| `filter` picks by `labels`. Every label given must match, and in lists, one item in common is enough | ✓ |
+| A field it doesn't know is refused: `400`, `invalid_request` | ✓ |
+| A collection that doesn't exist: `404`, `unknown_collection` | ✓ |
+| `GET /collections/:name/export` and `POST /collections/:name/import` back up and restore. If the collection exists: `409`, `collection_exists`, unless `?mode=merge` or `?mode=replace` | ✓ |
+
+## Tools with models
+
+local-embed, local-speak and local-transcribe.
+
+| Rule | |
+|---|---|
+| A model it doesn't know: `unknown_model` | ✓ |
+| `POST /models/:name/pull` downloads a model | ✓ |
+| Each model in `GET /models` has `name`, `size_mb`, `downloaded`, `downloading` and `download_error` | ✓ |
+
+## Known differences
+
+These would break apps that already use the tools, so they wait for a new major version of the tool:
+
+- `GET /models` is a plain list in local-embed. The others answer `{ "default": …, "models": [ … ] }`.
+- When a download has already started, local-embed and local-speak answer `409`, and local-transcribe answers `202`.
+- When a download starts, `status` is `accepted` in local-embed, and `downloading` in the others.
+- The model in memory is `model` in local-embed's `/health`, and `loaded_model` in the others.
+- local-embed, local-speak and local-transcribe ignore fields they don't know, instead of refusing them.

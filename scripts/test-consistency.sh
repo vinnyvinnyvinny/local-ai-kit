@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Checks that the five services follow the same rules: see CONVENTIONS.md. It uses containers and
+# storage of its own, which it removes afterwards, and downloads local-embed's model (138 MB).
+# Usage: scripts/test-consistency.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+id="local-ai-kit-consistency-test-$$"
+export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
+export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
+kit() { docker compose -p "$id" -f compose.yaml "$@"; }
+trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
+kit up -d --wait
+
+failed=0
+# Usage: expect RULE STATUS JQ-TEST CURL-ARGUMENTS. The answer must have the status, and pass the test.
+expect() {
+  local rule="$1" status="$2" test="$3" answer
+  shift 3
+  answer=$(curl -s --max-time 60 -w '\n%{http_code}' "$@")
+  if [[ "${answer##*$'\n'}" == $status ]] && jq -e "$test" <<<"${answer%$'\n'*}" >/dev/null 2>&1; then return; fi
+  echo "NOT CONSISTENT: $tool: $rule. Expected $status and $test, but got ${answer//$'\n'/ }" | cut -c1-500
+  failed=1
+}
+key=(-H 'Authorization: Bearer test-key')
+json=("${key[@]}" -H 'Content-Type: application/json')
+# An error has a message for people and a code for apps.
+code() { echo "(.error | type == \"string\" and length > 10) and .code == \"$1\""; }
+
+for tool in embed graph search speak transcribe; do
+  port="${tool^^}_PORT"
+  url="http://localhost:${!port}"
+  expect 'health needs no key' 200 '.status == "ok" and (.version | type == "string")' "$url/health"
+  [ $tool = graph ] || expect 'health says if the model is ready' 200 '.model_ready | type == "boolean"' "$url/health"
+  expect 'a key is needed' 401 "$(code invalid_api_key)" "$url/nowhere"
+  expect 'other host names are refused' 403 "$(code forbidden)" "${key[@]}" -H 'Host: example.com' "$url/nowhere"
+  expect 'other websites are refused' 403 "$(code forbidden)" "${key[@]}" -H 'Origin: https://example.com' "$url/nowhere"
+  expect 'an unknown address' 404 "$(code not_found)" "${key[@]}" "$url/nowhere"
+  case $tool in
+    graph | search)
+      list='[.collections[].name]'
+      expect 'collections are listed' 200 "$list == []" "${key[@]}" "$url/collections"
+      expect 'an unknown collection' 404 "$(code unknown_collection)" "${key[@]}" "$url/collections/none"
+      expect 'an empty delete that says it is JSON' 404 "$(code unknown_collection)" "${json[@]}" -X DELETE "$url/collections/none"
+      ;;
+    *)
+      expect 'an unknown model' 404 "$(code unknown_model)" "${key[@]}" -X POST "$url/models/none/pull"
+      expect 'an empty request that says it is JSON' 404 "$(code unknown_model)" "${json[@]}" -X POST "$url/models/none/pull"
+      # local-embed answers with the list alone. See "Known differences".
+      expect 'models are described' 200 '(.models? // .) | length > 0 and all(has("name") and has("size_mb") and has("downloaded") and has("downloading") and has("download_error"))' "${key[@]}" "$url/models"
+      expect 'errors under /v1' 404 '.error.code == "not_found" and (.error.message | length > 10)' "${key[@]}" "$url/v1/nowhere"
+      ;;
+  esac
+done
+
+echo "Waiting for local-embed's model, to compare the tools that store things"
+for _ in $(seq 200); do
+  curl -fsS "http://localhost:$SEARCH_PORT/health" | grep -q '"model_ready":true' && break
+  sleep 1
+done
+
+# The same three things in each tool, and the same questions about them. A question about everything
+# is "find" in local-graph, and "search" in local-search.
+labels() { echo '"labels": {"kind": "tool", "tags": ["red", "big"]}'; }
+for tool in graph search; do
+  port="${tool^^}_PORT"
+  url="http://localhost:${!port}/collections/things"
+  if [ $tool = graph ]; then
+    expect 'storing' 200 .things "${json[@]}" -X PUT "$url/things" -d "{\"things\": [{\"id\": \"a\", $(labels)}, {\"id\": \"b\", $(labels)}, {\"id\": \"c\", \"labels\": {\"kind\": \"toy\"}}]}"
+    ask="$url/find" all='"filter": {"kind": ["tool", "toy"]}' some='"filter": {"kind": "tool", "tags": ["red", "blue"]}'
+  else
+    expect 'storing' '20[02]' '.documents == 3' "${json[@]}" -X PUT "$url/documents" -d "{\"wait\": true, \"documents\": [{\"id\": \"a\", \"text\": \"A hammer\", $(labels)}, {\"id\": \"b\", \"text\": \"A saw\", $(labels)}, {\"id\": \"c\", \"text\": \"A kite\", \"labels\": {\"kind\": \"toy\"}}]}"
+    for _ in $(seq 60); do curl -fsS "${key[@]}" "$url" | jq -e '.waiting == 0' >/dev/null && break; sleep 1; done
+    ask="$url/search" all='"query": "thing", "filter": {"kind": ["tool", "toy"]}' some='"query": "thing", "filter": {"kind": "tool", "tags": ["red", "blue"]}'
+  fi
+  expect 'complete, with everything' 200 '.complete == true and (has("stopped_by") | not) and (.results | length) == 3' "${json[@]}" "$ask" -d "{$all}"
+  expect 'complete, with exactly the limit' 200 '.complete == true and (has("stopped_by") | not) and (.results | length) == 3' "${json[@]}" "$ask" -d "{$all, \"limit\": 3}"
+  expect 'not complete, because of the limit' 200 '.complete == false and .stopped_by == "limit" and (.results | length) == 2' "${json[@]}" "$ask" -d "{$all, \"limit\": 2}"
+  expect 'filters' 200 '[.results[].id] | sort == ["a", "b"]' "${json[@]}" "$ask" -d "{$some}"
+  expect 'an unknown field' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d "{$all, \"nonsense\": 1}"
+  expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d '{bad'
+  curl -fsS "${key[@]}" "$url/export" -o /dev/null
+  expect 'importing over a collection' 409 "$(code collection_exists)" "${key[@]}" -H 'Content-Type: application/x-ndjson' "$url/import" -d '{}'
+done
+for tool in embed speak transcribe; do
+  port="${tool^^}_PORT"
+  expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "http://localhost:${!port}/models/none/pull" -d '{bad'
+done
+
+[ $failed = 0 ] || exit 1
+echo "All tests passed"

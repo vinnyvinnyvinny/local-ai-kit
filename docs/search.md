@@ -70,8 +70,10 @@ curl http://localhost:9878/collections/handbook/search -H 'Content-Type: applica
 In the answer:
 
 - `results` has the best matches first. `chunk` is the part of the document that matched.
-- `complete` is `false` while some text can't be searched yet.
-- `more` is `true` if `limit` left some out.
+- `complete` is `true` if this is every match. If it's `false`, `stopped_by` says why:
+    - `limit`: there are more than you asked for. That's normal if you only want the best few.
+    - `waiting`: some text can't be searched yet. Ask again soon.
+    - `failed`: some documents couldn't be processed. `GET /collections/handbook` lists them.
 
 **There is always a best match, even if nothing fits.** `score` says how close the meaning is, but has no fixed scale. Try some real questions before choosing a cut-off.
 

@@ -4,7 +4,7 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
-    image: ghcr.io/vinnyvinnyvinny/local-embed:1.3.0
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.4.0
     # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
     pull_policy: ${EMBED_PULL:-missing}

@@ -41,7 +41,7 @@ if (question) {
   for (;;) {
     const answer = await fetch(`${SEARCH}/search`, { method: 'POST', headers: searchHeaders, body: JSON.stringify({ query: question, limit: 3 }) });
     const body = await answer.json();
-    if (answer.status === 503 || (answer.ok && !body.complete)) { await sleep(2000); continue; }
+    if (answer.status === 503 || body.stopped_by === 'waiting') { await sleep(2000); continue; }
     if (!answer.ok) throw new Error(body.error);
     console.log(`\n${question}`);
     for (const { labels, chunk } of body.results) console.log(`\n${labels.file}${labels.page ? `, page ${labels.page}` : ''}:\n${chunk}`);

@@ -83,7 +83,7 @@ curl http://localhost:9875/collections/shop/shared -H 'Content-Type: application
   -d '{ "things": ["pump-P9", "pump-Q1"], "follow": { "fits": "out" } }'
 ```
 
-**Always check `complete`.** `true` means this is every match among the links you sent. `false` means it stopped early, and `stopped_by` says why.
+**Always check `complete`.** `true` means this is every match among the links you sent. `false` means it stopped early, and `stopped_by` says why. local-search works the same way.
 
 ## Names and labels
 
