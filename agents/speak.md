@@ -91,4 +91,4 @@ It can speak in a voice copied from a recording, but this is off by default. **O
 | `500` | `speech_failed` | Try once more. If it fails again, tell the person |
 | `503` | `model_not_downloaded` | It may still be downloading. `GET /models` shows `downloading` and `download_error` |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-speak/v1.6.1/API.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9879/v1`.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-speak/v1.7.0/API.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9879/v1`.

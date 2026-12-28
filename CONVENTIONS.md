@@ -17,6 +17,8 @@ The five services are separate projects, but should feel like one. These are the
 | A request that says it is JSON, but is empty, isn't refused for that | ✓ |
 | Errors are `{ "error": "A message for people", "code": "a_fixed_name" }`. An app goes by `code`, so it never changes. The message can | ✓ |
 | Under `/v1`, errors have OpenAI's shape instead | ✓ |
+| `READ_API_KEY` is a second key that can only read. It needs `API_KEY` too. Anything that would make a change: `403`, `read_only_key`. Only requests marked as reads are allowed, so a new one is refused until it is marked | ✓ |
+| `GET /access` says what the key that was sent allows: `read_only` or `read_write` | ✓ |
 | Names use `lower_case_with_underscores` | |
 
 ## Tools that store things
@@ -33,8 +35,6 @@ local-graph and local-search.
 | `filter` picks by `labels`. Every label given must match, and in lists, one item in common is enough | ✓ |
 | A field it doesn't know is refused: `400`, `invalid_request` | ✓ |
 | A collection that doesn't exist: `404`, `unknown_collection` | ✓ |
-| `READ_API_KEY` is a second key that can only read. It needs `API_KEY` too. Anything that would make a change: `403`, `read_only_key`. Only requests marked as reads are allowed, so a new one is refused until it is marked | ✓ |
-| `GET /access` says what the key that was sent allows: `read_only` or `read_write` | ✓ |
 | `GET /collections/:name/export` and `POST /collections/:name/import` back up and restore. If the collection exists: `409`, `collection_exists`, unless `?mode=merge` or `?mode=replace` | ✓ |
 
 ## Tools with models

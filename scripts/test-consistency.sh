@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 
 id="local-ai-kit-consistency-test-$$"
 export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
+export EMBED_READ_API_KEY=read-key SPEAK_READ_API_KEY=read-key TRANSCRIBE_READ_API_KEY=read-key
 export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 kit() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
@@ -24,6 +25,7 @@ expect() {
 }
 key=(-H 'Authorization: Bearer test-key')
 json=("${key[@]}" -H 'Content-Type: application/json')
+reader=(-H 'Authorization: Bearer read-key' -H 'Content-Type: application/json')
 # An error has a message for people and a code for apps.
 code() { echo "(.error | type == \"string\" and length > 10) and .code == \"$1\""; }
 
@@ -36,6 +38,9 @@ for tool in embed graph search speak transcribe; do
   expect 'other host names are refused' 403 "$(code forbidden)" "${key[@]}" -H 'Host: example.com' "$url/nowhere"
   expect 'other websites are refused' 403 "$(code forbidden)" "${key[@]}" -H 'Origin: https://example.com' "$url/nowhere"
   expect 'an unknown address' 404 "$(code not_found)" "${key[@]}" "$url/nowhere"
+  expect 'an unknown address, with the read-only key' 404 "$(code not_found)" "${reader[@]}" "$url/nowhere"
+  expect 'what the main key allows' 200 '.access == "read_write"' "${key[@]}" "$url/access"
+  expect 'what the read-only key allows' 200 '.access == "read_only"' "${reader[@]}" "$url/access"
   case $tool in
     graph | search)
       list='[.collections[].name]'
@@ -48,6 +53,8 @@ for tool in embed graph search speak transcribe; do
       expect 'an empty request that says it is JSON' 404 "$(code unknown_model)" "${json[@]}" -X POST "$url/models/none/pull"
       # local-embed answers with the list alone. See "Known differences".
       expect 'models are described' 200 '(.models? // .) | length > 0 and all(has("name") and has("size_mb") and has("downloaded") and has("downloading") and has("download_error"))' "${key[@]}" "$url/models"
+      expect 'the read-only key can list models' 200 '(.models? // .) | length > 0' "${reader[@]}" "$url/models"
+      expect "the read-only key can't download a model" 403 "$(code read_only_key)" "${reader[@]}" -X POST "$url/models/none/pull"
       expect 'errors under /v1' 404 '.error.code == "not_found" and (.error.message | length > 10)' "${key[@]}" "$url/v1/nowhere"
       ;;
   esac
@@ -85,9 +92,6 @@ for tool in graph search; do
   expect 'listing the rest' 200 ".complete == true and (has(\"next\") | not) and [.$things[].id] == [\"c\"]" "${json[@]}" "$url/$things/list" -d '{"limit": 2, "after": "b"}'
   expect 'listing by part of an id' 200 ".total == 1 and [.$things[].id] == [\"c\"]" "${json[@]}" "$url/$things/list" -d '{"match": "C", "filter": {"kind": "toy"}}'
 
-  reader=(-H 'Authorization: Bearer read-key' -H 'Content-Type: application/json')
-  expect 'what the main key allows' 200 '.access == "read_write"' "${key[@]}" "${url%/collections/*}/access"
-  expect 'what the read-only key allows' 200 '.access == "read_only"' "${reader[@]}" "${url%/collections/*}/access"
   expect 'the read-only key can ask' 200 '(.results | length) == 3' "${reader[@]}" "$ask" -d "{$all}"
   expect 'the read-only key can list' 200 '.total == 3' "${reader[@]}" "$url/$things/list" -d '{}'
   expect "the read-only key can't store" 403 "$(code read_only_key)" "${reader[@]}" -X PUT "$url/$things" -d "{\"$things\": []}"
