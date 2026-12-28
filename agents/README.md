@@ -147,7 +147,7 @@ Say what you have stored and how you chose the ids and labels. Without that, a l
 | Connection refused | It isn't running, or you are in a container. See [step 2](#2-see-what-is-already-there) |
 | No answer for a long time | Most tools do one thing at a time. Allow several minutes for long audio or documents |
 
-**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`. Ask the person before you read it, and don't show it, or write it in files that are shared:
+**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`, unless the tool has [one of its own](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/settings.md), such as `GRAPH_API_KEY`. Ask the person before you read it, and don't show it, or write it in files that are shared:
 
 <!-- not run by the test -->
 ```bash

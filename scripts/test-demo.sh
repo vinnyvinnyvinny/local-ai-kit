@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 
 export DEMO_PORT=19870 EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 id="local-ai-kit-demo-test-$$"
-export LOCAL_AI_API_KEY=test-key LOCAL_AI_NETWORK="$id"
+# Different keys, so that using the wrong one anywhere is noticed. local-speak has none.
+export LOCAL_AI_API_KEY=test-key EMBED_API_KEY=embed-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= LOCAL_AI_NETWORK="$id"
 page="http://localhost:$DEMO_PORT"
 # In a folder of its own, as people download only this file.
 folder=$(mktemp -d)
@@ -16,7 +17,7 @@ kit() { docker compose -p "$id" -f "$folder/compose.yaml" "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit --profile demo logs --tail 20; kit --profile demo down -v -t 5; rm -r "$folder"; exit $code' EXIT
 post() { curl -fsS --max-time 300 "$page/$1" -H 'content-type: application/json' -d @-; }
 # What is in local-search and local-graph: their names of collections.
-collections() { for port in "$SEARCH_PORT" "$GRAPH_PORT"; do curl -fsS "http://localhost:$port/collections" -H 'authorization: Bearer test-key' | jq -r '.collections[].name'; done | xargs; }
+collections() { for at in "$SEARCH_PORT test-key" "$GRAPH_PORT graph-key"; do curl -fsS "http://localhost:${at% *}/collections" -H "authorization: Bearer ${at#* }" | jq -r '.collections[].name'; done | xargs; }
 
 echo "== The kit leaves the demo out unless it's asked for"
 [ "$(kit config --services | grep -c demo)" = 0 ]

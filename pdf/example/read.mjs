@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { problems, read } from './xberg.mjs';
 
 const SEARCH = 'http://local-search:9878/collections/files';
-const searchHeaders = { 'Content-Type': 'application/json', ...(process.env.LOCAL_AI_API_KEY && { Authorization: `Bearer ${process.env.LOCAL_AI_API_KEY}` }) };
+const searchHeaders = { 'Content-Type': 'application/json', ...(process.env.SEARCH_API_KEY && { Authorization: `Bearer ${process.env.SEARCH_API_KEY}` }) };
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function send(documents) {

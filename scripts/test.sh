@@ -66,6 +66,15 @@ for address in "$EMBED_PORT/models" "$GRAPH_PORT/collections" "$SEARCH_PORT/coll
   curl -fsS "http://localhost:$address" -H 'authorization: Bearer test-key' >/dev/null
 done
 
+echo "== On their own: a tool can have its own key, or none"
+LOCAL_AI_API_KEY=test-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= alone up -d --wait
+status() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$1" ${2:+-H "authorization: Bearer $2"}; }
+[ "$(status "$GRAPH_PORT/collections" graph-key) $(status "$GRAPH_PORT/collections" test-key) $(status "$GRAPH_PORT/collections")" = "200 401 401" ]
+[ "$(status "$SPEAK_PORT/models")" = 200 ]
+for address in "$EMBED_PORT/models" "$SEARCH_PORT/collections" "$TRANSCRIBE_PORT/models"; do
+  [ "$(status "$address" test-key) $(status "$address" graph-key) $(status "$address")" = "200 401 401" ]
+done
+
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed graph search speak transcribe; do
   env "${tool^^}_COPIES=0" "${tool^^}_PULL=never" docker compose -p "$id" -f "$one_file/compose.yaml" up -d --wait

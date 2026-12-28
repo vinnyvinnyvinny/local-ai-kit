@@ -13,7 +13,10 @@ services:
       # Only this computer can connect. Browsers only allow the microphone on localhost or HTTPS.
       - "127.0.0.1:${DEMO_PORT:-9870}:9870"
     environment:
-      - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
+      - GRAPH_API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - SPEAK_API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
       # Any language model that accepts OpenAI's chat requests. The address must work from
       # inside a container, so not localhost.
       - LLM_URL=${DEMO_LLM_URL:-http://demo-llm:8080/v1}

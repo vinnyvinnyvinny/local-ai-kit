@@ -59,7 +59,7 @@ services:
   app:
     build: .
     environment:
-      - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
+      - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
     networks: [default, xberg] # xberg reaches Xberg, default reaches everything else.
     depends_on:

@@ -20,7 +20,7 @@ services:
       - SPEAK_SUPERTONIC_STEPS=${SPEAK_SUPERTONIC_STEPS:-}
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${LOCAL_AI_API_KEY:-}
+      - API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.
