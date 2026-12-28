@@ -67,7 +67,13 @@ services:
       local-search: { condition: service_healthy }
 ```
 
-`search` brings `embed` with it, so copy both folders along with `pdf`.
+`search` brings `embed` with it, so copy both folders along with `pdf`. Or include them from GitHub, which needs Git on the computer. You still need your own copy of `xberg.mjs`:
+
+```yaml
+include:
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:search
+```
 
 Your app sends a file to `http://xberg:8000/extract-async`, then asks `/jobs/JOB_ID` until it's done. Results are kept for five minutes after that. `/extract` answers in one go, but only suits short files.
 
