@@ -1,0 +1,24 @@
+# local-graph: stores how things are connected and answers questions about it, at http://local-graph:9875.
+# https://github.com/vinnyvinnyvinny/local-graph
+services:
+  # Keep this name: the service refuses requests sent to a host name it doesn't know.
+  local-graph:
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.1.0
+    # 0 turns it off.
+    scale: ${GRAPH_COPIES:-1}
+    volumes:
+      # What your app has stored. Unlike models, it can't be downloaded again.
+      - local-graph-data:/data
+    environment:
+      - GRAPH_TIME_ZONE=${GRAPH_TIME_ZONE:-}
+      - GRAPH_MAX_REQUEST_MB=${GRAPH_MAX_REQUEST_MB:-}
+      - GRAPH_MAX_IMPORT_MB=${GRAPH_MAX_IMPORT_MB:-}
+      - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
+      - API_KEY=${LOCAL_AI_API_KEY:-}
+    mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
+    memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  local-graph-data:

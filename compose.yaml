@@ -9,6 +9,11 @@ services:
       # Only this computer can connect, unless LOCAL_AI_BIND_ADDRESS is changed.
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${EMBED_PORT:-9877}:9877"
 
+  local-graph:
+    extends: { file: graph/compose.yaml, service: local-graph }
+    ports:
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${GRAPH_PORT:-9875}:9875"
+
   local-search:
     extends: { file: search/compose.yaml, service: local-search }
     ports:
@@ -26,6 +31,7 @@ services:
 
 volumes:
   local-embed-models:
+  local-graph-data:
   local-search-data:
   local-speak-models:
   local-speak-voices:

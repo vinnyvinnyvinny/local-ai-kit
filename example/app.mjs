@@ -1,5 +1,6 @@
-// Asks a question out loud, writes down what it heard, and finds the note that answers it.
-const { LOCAL_AI_API_KEY, SEARCH_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
+// Asks a question out loud, writes down what it heard, finds the note that answers it, and looks
+// up whose job it is.
+const { GRAPH_URL, LOCAL_AI_API_KEY, SEARCH_URL, SPEAK_URL, TRANSCRIBE_URL } = process.env;
 
 const NOTES = [
   'The spare key is under the blue flowerpot by the back door.',
@@ -8,6 +9,13 @@ const NOTES = [
 ];
 const QUESTION = 'When do I need to put the rubbish out?';
 const EXPECTED = NOTES[1];
+
+// Who does what. The notes don't say, so searching them can't answer it.
+const JOBS = [
+  { from: 'note-1', type: 'done by', to: 'Sam' },
+  { from: 'note-2', type: 'done by', to: 'Alex' },
+];
+const EXPECTED_PERSON = 'Sam';
 
 /** "Healthy" only means a service is running. Its model may still be downloading. */
 async function waitForModel(name, url) {
@@ -58,7 +66,14 @@ const { results } = await (await post(`${SEARCH_URL}/collections/notes/search`, 
 const best = results[0]?.chunk;
 console.log(`Answer: ${best}`);
 
-if (best !== EXPECTED) {
-  console.error(`Expected: ${EXPECTED}`);
+// Sending a source again replaces its links, so this can run more than once.
+await post(`${GRAPH_URL}/collections/home/sources/jobs`, { links: JOBS, allow_new_types: true }, 'PUT');
+const question = { from: results[0]?.id, steps: 1, follow: { 'done by': 'out' } };
+const connected = await (await post(`${GRAPH_URL}/collections/home/connected`, question)).json();
+const person = connected.results[0]?.id;
+console.log(`Ask:    ${person}`);
+
+if (best !== EXPECTED || person !== EXPECTED_PERSON) {
+  console.error(`Expected: ${EXPECTED} Ask: ${EXPECTED_PERSON}`);
   process.exit(1);
 }
