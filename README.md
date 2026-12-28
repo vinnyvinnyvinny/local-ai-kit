@@ -25,12 +25,51 @@ Use any of them, or all five. Models are downloaded when a service first starts.
 
 For search, you only need local-search: it brings local-embed with it. Use local-embed directly if you want to store and compare embeddings yourself.
 
+To see them work together first, [try the demo](#try-the-demo).
+
 There are two ways to use them:
 
 - **[Inside your app](#inside-your-app):** they start and stop with your app, and people who install it get them too.
 - **[On their own](#on-their-own):** they run once on your computer, and several apps share them.
 
 You need Docker with Compose 2.20 or newer.
+
+## Try the demo
+
+Ask a question aloud about some notes, and hear the answer. The page shows what each service does along the way, and the request it was sent.
+
+```bash
+git clone https://github.com/vinnyvinnyvinny/local-ai-kit.git
+cd local-ai-kit
+docker compose -f demo/compose.yaml up -d
+```
+
+Then open [http://localhost:9870](http://localhost:9870). The first time, it downloads the services and about 2.5 GB of models. The page says when each is ready.
+
+1. **Load some data:** notes go to local-search, which uses local-embed, and links go to local-graph. There is a sample about a small café, or use your own.
+2. **Ask:** speak, type or pick a question. local-transcribe writes down what you say.
+3. **Watch:** local-search finds related notes, local-graph looks up what is connected, a language model writes an answer from those, and local-speak says it.
+
+The language model is [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B-GGUF) (1.6 GB, Apache 2.0), which runs without a graphics card. On a two-core laptop processor from 2019, the sample questions took 15 to 30 seconds from start to finish, and longer when the computer was busy. **A model this small makes mistakes,** and sometimes adds things the notes don't say. The page shows what it was given, so you can check.
+
+To use another model, put its details in `demo/.env`. Any that accepts OpenAI's chat requests will do:
+
+```bash
+DEMO_LLM_COPIES=0
+DEMO_LLM_URL=http://host.docker.internal:11434/v1
+DEMO_LLM_MODEL=the-name-of-your-model
+DEMO_LLM_API_KEY=only-if-it-needs-one
+```
+
+The address must work from inside a container, so `localhost` won't. With an online model, your question and the notes and links it needs are sent to that service.
+
+To remove the demo, with its models and data:
+
+```bash
+docker compose -f demo/compose.yaml down -v
+```
+
+The code is in [demo/server.mjs](demo/server.mjs), and uses nothing but Node. For the shortest example of calling the services, see [example/](example).
 
 ## Inside your app
 
@@ -205,7 +244,7 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB.
 
 ## Licence
 
