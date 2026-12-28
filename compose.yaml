@@ -29,6 +29,21 @@ services:
     ports:
       - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${TRANSCRIBE_PORT:-9876}:9876"
 
+  # The document reader, Xberg, reads PDFs and Word files. It's made by others, so it's only downloaded
+  # and started with COMPOSE_PROFILES=documents. See pdf/README.md.
+  xberg-model:
+    extends: { file: pdf/compose.yaml, service: xberg-model }
+    profiles: [documents]
+
+  xberg:
+    extends: { file: pdf/compose.yaml, service: xberg }
+    profiles: [documents]
+
+  # Its page, which also passes on requests from apps outside Docker. Only this computer can connect.
+  xberg-page:
+    extends: { file: pdf/page/compose.yaml, service: page }
+    profiles: [documents]
+
 volumes:
   local-embed-models:
   local-graph-data:
@@ -36,8 +51,13 @@ volumes:
   local-speak-models:
   local-speak-voices:
   local-transcribe-data:
+  xberg-models:
 
 # A fixed name, so containers from other projects can join.
 networks:
   default:
     name: ${LOCAL_AI_NETWORK:-local-ai-kit}
+  # Xberg has a network of its own, with no way out to the internet.
+  xberg:
+    name: ${LOCAL_AI_NETWORK:-local-ai-kit}-xberg
+    internal: true

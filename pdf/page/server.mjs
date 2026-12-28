@@ -1,6 +1,7 @@
-// The page for trying Xberg in a browser. It passes files to Xberg, and keeps nothing.
+// The page for trying Xberg in a browser. It passes files to Xberg, and keeps nothing. It also passes
+// on requests from apps outside Docker, which can't reach Xberg's own network.
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request as ask } from 'node:http';
 import { paragraphs, problems, read } from '/xberg.mjs';
 
 const PAGE = readFileSync(new URL('page.html', import.meta.url));
@@ -50,6 +51,21 @@ async function handle(request, response, query) {
   response.end();
 }
 
+/** Passes a request to Xberg as it is, and its answer back. Xberg checks the key. */
+function passOn(request, response) {
+  const { host, ...headers } = request.headers;
+  const onward = ask(`http://xberg:8000${request.url}`, { method: request.method, headers }, (answer) => {
+    response.writeHead(answer.statusCode, answer.headers);
+    answer.pipe(response);
+  });
+  onward.on('error', () => {
+    if (response.headersSent) response.destroy();
+    else response.writeHead(502, { 'content-type': 'text/plain' }).end("Can't reach Xberg. It may still be starting.");
+  });
+  response.on('close', () => onward.destroy());
+  request.pipe(onward);
+}
+
 const server = createServer(async (request, response) => {
   const reply = (status, type, body) => response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
   try {
@@ -66,6 +82,7 @@ const server = createServer(async (request, response) => {
       return reply(200, 'application/json', JSON.stringify({ ready: health?.status === 'healthy', version: health?.version }));
     }
     if (route === 'POST /read') return await handle(request, response, searchParams);
+    if (/^(POST \/extract(-async)?|GET \/jobs\/[\w-]+)$/.test(route)) return passOn(request, response);
     reply(404, 'text/plain', 'Not found');
   } catch (error) {
     if (!response.headersSent) reply(400, 'text/plain', error.message);

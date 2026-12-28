@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests reading PDFs and Word files: first the browser page, then the example with local-search.
+# Tests reading PDFs and Word files: the browser page, the example with local-search, then the kit's
+# setting that shares Xberg between apps.
 # It uses containers and storage of its own, which it removes afterwards, and downloads Xberg
 # (228 MB) and about 145 MB of models. Usage: scripts/test-pdf.sh
 set -euo pipefail
@@ -10,7 +11,10 @@ address="http://localhost:$PDF_PAGE_PORT"
 files=$(mktemp -d)
 page() { docker compose -p "local-ai-kit-pdf-page-test-$$" -f pdf/page/compose.yaml "$@"; }
 example() { docker compose -p "local-ai-kit-pdf-test-$$" -f pdf/example/compose.yaml "$@"; }
-trap 'code=$?; [ $code = 0 ] || { page logs --tail 20; example logs --tail 20; }; page down -v -t 5; example down -v -t 5; rm -r "$files"; exit $code' EXIT
+id="local-ai-kit-documents-test-$$"
+export LOCAL_AI_NETWORK="$id"
+kit() { docker compose -p "$id" -f compose.yaml "$@"; }
+trap 'code=$?; [ $code = 0 ] || { page logs --tail 20; example logs --tail 20; kit --profile documents logs --tail 20; }; kit --profile documents down -v -t 5; page down -v -t 5; example down -v -t 5; rm -r "$files"; exit $code' EXIT
 # Reads a file through the page, and prints the last thing it says.
 read_file() { curl -fsS --max-time 300 "$address/read?name=$1&rescan=${2:-1}" --data-binary @"$files/$1" | tail -n 1; }
 check() { jq -e "$1" <<<"$result" >/dev/null || { echo "Not true: $1"; echo "$result"; exit 1; }; }
@@ -66,5 +70,30 @@ output=$(example run --rm -v "$files:/files:ro" app node /app/read.mjs "How much
 echo "$output"
 grep -q 'broken.pdf: NOT READ' <<<"$output"
 grep -q 'sample.pdf, page 3:' <<<"$output"
+
+echo "== The kit leaves Xberg out unless it's asked for"
+example down -v -t 5
+[ "$(kit config --services | grep -c xberg)" = 0 ]
+
+echo "== With the setting, apps outside Docker can use it, but only with the key"
+export COMPOSE_PROFILES=documents
+kit up -d --wait xberg xberg-page
+for _ in $(seq 20); do curl -fsS "$address/status" | grep -q '"ready":true' && break; sleep 1; done
+read_sample='const { read } = await import(process.argv[1]);
+  const { readFileSync } = await import("node:fs");
+  const result = await read("sample.pdf", readFileSync(process.argv[2]));
+  if (!result.pages[2].content.includes("nine hundred pounds")) throw new Error("Not read");'
+XBERG_URL="$address" XBERG_API_TOKEN=test-key node --input-type=module -e "$read_sample" "$PWD/pdf/xberg.mjs" "$files/sample.pdf"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -F files=@"$files/sample.docx" "$address/extract")" = 401 ]
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://example.com' -H 'Authorization: Bearer test-key' -F files=@"$files/sample.docx" "$address/extract")" = 403 ]
+
+echo "== Containers from other projects can join its network, which has no way out to the internet"
+docker run --rm --network "$id-xberg" -e XBERG_API_TOKEN=test-key -v "$PWD/pdf/xberg.mjs:/xberg.mjs:ro" -v "$files:/files:ro" \
+  node:24-bookworm-slim node --input-type=module -e "$read_sample" /xberg.mjs /files/sample.pdf
+if kit exec -T xberg curl -sS -m 5 -o /dev/null https://github.com; then echo "Xberg reached the internet"; exit 1; fi
+
+echo "== It can be turned off again"
+kit rm -sf xberg xberg-model xberg-page
+[ -z "$(kit ps -aq)" ]
 
 echo "All tests passed"

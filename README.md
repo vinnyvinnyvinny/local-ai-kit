@@ -20,7 +20,7 @@
 - **Talk to your app, and hear it answer:** local-transcribe turns speech into text, and local-speak reads the reply aloud.
 - **Answer questions about how things are connected:** local-graph gives exact answers, such as every machine that depends on one supplier, and says whether the list is complete. [An example with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit).
 - **Search recordings:** transcribe them with local-transcribe, then store the text in local-search.
-- **Search PDFs and Word files:** [a guide](pdf/README.md) shows how to read them with Xberg, a separate free tool, then store the text in local-search. It has [a page to try it on your own files](pdf/README.md#try-it-in-your-browser).
+- **Search PDFs and Word files:** [a guide](pdf/README.md) shows how to read them with Xberg, a separate free tool, then store the text in local-search. It has [a page to try it on your own files](pdf/README.md#try-it-in-your-browser), and [one setting](#the-document-reader) starts it with the kit.
 
 **Your data stays on your computer,** and there is no charge for each request.
 
@@ -149,6 +149,16 @@ networks:
 ```
 
 If you already run one of these services from its own repository, stop that copy first, or [change the port here](#settings). The kit keeps its own models and data, so it downloads the models again, and starts with nothing stored. To move what is in local-search or local-graph, export it from the old copy and import it into the new one.
+
+### The document reader
+
+The kit can also run [Xberg](https://github.com/xberg-io/xberg), a separate free tool that turns PDFs and Word files (`.docx`) into text. It is off by default, and not downloaded. To turn it on, put this in `.env`, then run `docker compose up -d`:
+
+```bash
+COMPOSE_PROFILES=documents
+```
+
+Its page is at [localhost:9873](http://localhost:9873). [The guide](pdf/README.md#share-it-between-apps) shows how your apps can use it, and how to turn it off again.
 
 ## Turning tools off, or using your own copy
 

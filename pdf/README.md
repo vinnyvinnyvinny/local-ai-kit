@@ -75,6 +75,44 @@ include:
   - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.7.0:search
 ```
 
+## Share it between apps
+
+If you [run the kit on its own](../README.md#on-their-own), one setting in its `.env` starts Xberg with the other services, after `docker compose up -d`:
+
+```bash
+COMPOSE_PROFILES=documents
+```
+
+**Apps outside Docker** use the page's address, which passes their requests on to Xberg. Only this computer can connect. With [xberg.mjs](xberg.mjs), set:
+
+```bash
+XBERG_URL=http://localhost:9873
+XBERG_API_TOKEN=only-reachable-inside-docker
+```
+
+If you set `LOCAL_AI_API_KEY` for the kit, use that key as `XBERG_API_TOKEN` instead.
+
+**Apps in another Compose project** join Xberg's network, and use `http://xberg:8000` with the same key:
+
+```yaml
+services:
+  app:
+    build: .
+    networks: [default, local-ai-kit-xberg]
+
+networks:
+  local-ai-kit-xberg:
+    external: true
+```
+
+**To turn it off,** run this, then delete the line from `.env`:
+
+```bash
+docker compose rm -sf xberg xberg-model xberg-page
+```
+
+## How it works
+
 Your app sends a file to `http://xberg:8000/extract-async`, then asks `/jobs/JOB_ID` until it's done. Results are kept for five minutes after that. `/extract` answers in one go, but only suits short files.
 
 **Xberg's website describes version 2,** where the addresses start with `/v2`. They don't work here. See the [guide for 1.5.5](https://github.com/xberg-io/xberg/blob/v1.5.5/docs-site/src/content/docs/guides/api-server.mdx) instead.
