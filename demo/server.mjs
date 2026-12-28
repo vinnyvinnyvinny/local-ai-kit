@@ -2,12 +2,16 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const { LLM_API_KEY, LLM_MODEL, LLM_URL, LOCAL_AI_API_KEY } = process.env;
+const { EMBED_API_KEY, GRAPH_API_KEY, LLM_API_KEY, LLM_MODEL, LLM_URL, SEARCH_API_KEY, SPEAK_API_KEY, TRANSCRIBE_API_KEY } = process.env;
 const EMBED = 'http://local-embed:9877';
 const GRAPH = 'http://local-graph:9875';
 const SEARCH = 'http://local-search:9878';
 const SPEAK = 'http://local-speak:9879';
 const TRANSCRIBE = 'http://local-transcribe:9876';
+
+// Each tool can have a key of its own, or none.
+const KEYS = { [EMBED]: EMBED_API_KEY, [GRAPH]: GRAPH_API_KEY, [SEARCH]: SEARCH_API_KEY, [SPEAK]: SPEAK_API_KEY, [TRANSCRIBE]: TRANSCRIBE_API_KEY };
+const keyHeader = key => (key ? { authorization: `Bearer ${key}` } : {});
 
 // The demo shares local-search and local-graph with everything else that uses them, so what it stores
 // has a name nobody else would choose. Loading data replaces it.
@@ -23,13 +27,13 @@ Include every name, time and step the answer needs, and leave out notes that are
 /** A problem the person using the page can do something about. */
 class Problem extends Error {}
 
-async function call(url, body, { method = 'POST', key = LOCAL_AI_API_KEY, signal } = {}) {
+async function call(url, body, { method = 'POST', key = KEYS[new URL(url).origin], signal } = {}) {
   const json = body !== undefined && !(body instanceof FormData);
   let response;
   try {
     response = await fetch(url, {
       method,
-      headers: { ...(json && { 'content-type': 'application/json' }), ...(key && { authorization: `Bearer ${key}` }) },
+      headers: { ...(json && { 'content-type': 'application/json' }), ...keyHeader(key) },
       body: json ? JSON.stringify(body) : body,
       signal,
     });
@@ -68,7 +72,7 @@ function readData({ notes, links }) {
 
 /** Deletes one of the demo's own collections, so that nothing is left from the data before. */
 async function empty(url) {
-  const response = await fetch(url, { method: 'DELETE', headers: LOCAL_AI_API_KEY ? { authorization: `Bearer ${LOCAL_AI_API_KEY}` } : {} })
+  const response = await fetch(url, { method: 'DELETE', headers: keyHeader(KEYS[new URL(url).origin]) })
     .catch(() => { throw new Problem(`Can't reach ${new URL(url).host}. It may still be starting.`); });
   if (!response.ok && response.status !== 404) throw new Problem(`${new URL(url).host} answered ${response.status}`);
 }

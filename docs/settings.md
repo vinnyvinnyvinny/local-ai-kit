@@ -114,11 +114,29 @@ Authorization: Bearer YOUR_KEY
 
 - OpenAI's libraries send it this way if you give it to them as their API key. The browser pages ask for it.
 - To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](../example/compose.yaml) does.
-- There is one key for everything: whoever has it can use every service, and read all that is stored.
+- Whoever has this key can use every service, and read, change and delete all that is stored. To limit that, [give a tool its own key](#a-key-for-each-tool).
 - **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
 - If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
 
 [Let other devices connect](README.md#let-other-devices-connect) has the steps.
+
+### A key for each tool
+
+Any tool can have its own key, or none. Those you leave out use `LOCAL_AI_API_KEY`:
+
+```text
+LOCAL_AI_API_KEY=shared-key
+GRAPH_API_KEY=only-for-local-graph
+SPEAK_API_KEY=
+```
+
+Here local-graph has its own key, local-speak needs none, and the other three use the shared one. The names are `EMBED_API_KEY`, `GRAPH_API_KEY`, `SEARCH_API_KEY`, `SPEAK_API_KEY` and `TRANSCRIBE_API_KEY`.
+
+- **Empty and left out are different.** `SPEAK_API_KEY=` turns the key off for local-speak. Without that line, it uses the shared key.
+- You don't need a shared key. With only `GRAPH_API_KEY`, the other tools are open.
+- **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, anyone on your network can use a tool that has no key.** For local-graph and local-search, that includes deleting what is stored.
+- local-search and the demo send each tool the right key by themselves. Your app needs the key of each tool that it uses.
+- The document reader always uses `LOCAL_AI_API_KEY`.
 
 ## Apps in other Compose projects
 

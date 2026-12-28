@@ -15,7 +15,7 @@ services:
       - GRAPH_MAX_REQUEST_MB=${GRAPH_MAX_REQUEST_MB:-}
       - GRAPH_MAX_IMPORT_MB=${GRAPH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${LOCAL_AI_API_KEY:-}
+      - API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     stop_grace_period: 30s

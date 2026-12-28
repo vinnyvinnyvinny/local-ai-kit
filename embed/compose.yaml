@@ -17,7 +17,7 @@ services:
       - EMBED_BATCH_LIMIT=${EMBED_BATCH_LIMIT:-512}
       - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${LOCAL_AI_API_KEY:-}
+      - API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
     mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
     memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s

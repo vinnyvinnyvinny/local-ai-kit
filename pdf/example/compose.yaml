@@ -11,7 +11,7 @@ services:
     image: node:24-bookworm-slim
     command: ["node", "/app/read.mjs"]
     environment:
-      - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
+      - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - XBERG_API_TOKEN=${LOCAL_AI_API_KEY:-only-reachable-inside-docker}
       # 0 trusts the hidden text in scans, which is much faster. See the README.
       - RESCAN=${RESCAN:-1}
