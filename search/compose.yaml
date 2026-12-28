@@ -8,7 +8,7 @@ include:
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.4.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.5.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}

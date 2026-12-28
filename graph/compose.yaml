@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.1.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.2.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}

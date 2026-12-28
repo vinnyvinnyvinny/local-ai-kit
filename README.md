@@ -273,6 +273,8 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 **To use an API key,** you need 0.5 or later. Earlier versions ignore it, and stay open.
 
+**From 0.9 or earlier:** `complete` in local-search's answers is now `true` only if you have every match, and `more` is gone. If your app waits until `complete` is `true`, wait while `stopped_by` is `waiting` instead, or it could wait for ever.
+
 **From 0.3 or earlier:** local-search now counts matching words as well as meaning, which changes the order of results. To keep the old order, set `SEARCH_WORDS_WEIGHT=0`. It also updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](https://github.com/vinnyvinnyvinny/local-search#your-data) first.
 
 **From 0.1:** local-transcribe's port inside Docker is now 9876 instead of 8080. In your app, change `http://local-transcribe:8080` to `http://local-transcribe:9876`. Its address on your computer stays the same.
@@ -288,7 +290,7 @@ Anything that would break an app written for 1.0.0 waits for 2.0.0. That covers:
 - **Installing:** one `compose.yaml` to download, or a folder to include for each tool.
 - **Addresses:** the services' names, their ports, and the `local-ai-kit` network.
 - **Settings:** the names and defaults in [.env.example](.env.example).
-- **The services' APIs:** a new major version of any service, such as local-search 2.0.0, also means a new major version of the kit.
+- **The services' APIs:** they share [the same rules](CONVENTIONS.md) for errors, keys and complete answers. A new major version of any service, such as local-search 2.0.0, also means a new major version of the kit.
 - **Your data:** updating keeps the models, and everything you stored.
 
 **These can change at any time:**
@@ -302,6 +304,8 @@ Anything that would break an app written for 1.0.0 waits for 2.0.0. That covers:
 **Going back to an older version isn't promised.** Export your collections before updating if you may want to.
 
 ## Testing
+
+`scripts/test-consistency.sh` checks that the services follow [the rules they share](CONVENTIONS.md). It uses ports 19875 to 19879, and downloads 138 MB.
 
 `scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB. `scripts/test-pdf.sh` tests [reading PDFs and Word files](pdf/README.md). It needs port 19873, and downloads about 375 MB, plus local-search and local-embed. `scripts/test-docs.sh` runs the commands and code in [the guides](docs/README.md). It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-upgrade.sh` stores data with the last release, updates to this copy, and checks that it is all still there. It uses the same ports, and downloads about 200 MB of models.
 

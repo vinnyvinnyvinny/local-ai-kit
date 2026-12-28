@@ -195,6 +195,7 @@ curl http://192.168.1.20:9878/collections -H 'Authorization: Bearer your-key'
 | `connection refused` from inside a container | There, `localhost` means the container itself. Use the service's name, such as `http://local-search:9878` |
 | `port is already allocated` | Something else uses that port. Choose another in `.env`, such as `SEARCH_PORT=9978` |
 | `No such image` | A tool is set not to download, such as with `TRANSCRIBE_PULL=never`, but isn't turned off. Delete that line, or add `TRANSCRIBE_COPIES=0` |
+| Any error | The answer has a message in `error`, and a fixed name in `code` for your app to go by |
 | Error `401` | An API key is set. Send it as `Authorization: Bearer YOUR_KEY` |
 | Error `403` | The request came from a web page on another site, or used a host name the service doesn't know. Call it from your server, not from browser code. For another host name, set `LOCAL_AI_ALLOWED_HOSTS` |
 | Error `400` | Something in the request is wrong. The message says what |
