@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export DEMO_PORT=19874 LOCAL_AI_API_KEY=test-key
+export DEMO_PORT=19870 LOCAL_AI_API_KEY=test-key
 page="http://localhost:$DEMO_PORT"
 demo() { docker compose -p "local-ai-kit-demo-test-$$" -f demo/compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || demo logs --tail 20; demo down -v -t 5; exit $code' EXIT

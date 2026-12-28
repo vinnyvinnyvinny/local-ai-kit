@@ -44,7 +44,7 @@ cd local-ai-kit
 docker compose -f demo/compose.yaml up -d
 ```
 
-Then open [http://localhost:9874](http://localhost:9874). The first time, it downloads the services and about 2.5 GB of models. The page says when each is ready.
+Then open [http://localhost:9870](http://localhost:9870). The first time, it downloads the services and about 2.5 GB of models. The page says when each is ready.
 
 1. **Load some data:** notes go to local-search, which uses local-embed, and links go to local-graph. There is a sample about a small café, or use your own.
 2. **Ask:** speak, type or pick a question. local-transcribe writes down what you say.
@@ -244,7 +244,7 @@ The services' versions are fixed in each release of this kit. To update, change 
 
 ## Testing
 
-`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19874, and downloads about 2.5 GB.
+`scripts/test.sh` tests both ways of using the services, then removes what it made. It needs ports 19875 to 19879, and downloads about 970 MB of models. `scripts/test-demo.sh` does the same for the demo. It needs port 19870, and downloads about 2.5 GB.
 
 ## Licence
 

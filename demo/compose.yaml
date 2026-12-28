@@ -1,6 +1,6 @@
 # A page that shows every step from a spoken question to a spoken answer. Start it with:
 #   docker compose -f demo/compose.yaml up -d
-# then open http://localhost:9874
+# then open http://localhost:9870
 name: local-ai-kit-demo
 
 include:
@@ -18,7 +18,7 @@ services:
       - ./:/demo:ro
     ports:
       # Only this computer can connect. Browsers only allow the microphone on localhost or HTTPS.
-      - "127.0.0.1:${DEMO_PORT:-9874}:9874"
+      - "127.0.0.1:${DEMO_PORT:-9870}:9870"
     environment:
       - LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}
       # Any language model that accepts OpenAI's chat requests. The address must work from
