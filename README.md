@@ -38,7 +38,7 @@ To see them work together first, [try the demo](#try-the-demo).
 
 ```bash
 mkdir local-ai-kit && cd local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/compose.yaml
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.10.0/compose.yaml
 docker compose up -d
 ```
 
@@ -92,8 +92,8 @@ In your app's `compose.yaml`, include the services you need:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.9.0:embed
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.9.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.10.0:embed
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.10.0:transcribe
 
 services:
   app:
@@ -137,14 +137,14 @@ Have your app check `model_ready`, as [the example](example/app.mjs) does, or tr
 
 ```bash
 mkdir local-ai-kit && cd local-ai-kit
-curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/compose.yaml
+curl -fO https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.10.0/compose.yaml
 docker compose up -d
 ```
 
 That file has everything in it, so you don't need the rest of this repository. To change settings, or turn things off, also download the list of settings, then edit it and run `docker compose up -d` again:
 
 ```bash
-curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.9.0/.env.example
+curl -f -o .env https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.10.0/.env.example
 ```
 
 To run only some of them, name them: `docker compose up -d local-embed local-speak`.
