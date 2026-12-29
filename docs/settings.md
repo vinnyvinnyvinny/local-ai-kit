@@ -180,11 +180,17 @@ It can add an app, change what it can use, give it a new key, or remove it. Then
 You can also change the list by hand. Each line is an app: a name, a key, then the collections it can use, in both tools:
 
 ```text
-LOCAL_AI_APP_KEYS='
+LOCAL_AI_COLLECTION_KEYS='
 recipes    KEY_1  recipes:write
 work       KEY_2  work-*:write
 assistant  KEY_3  recipes:read work-notes:read
 '
+```
+
+Put `graph/` or `search/` before a collection to give access in that tool alone. This app can only read `recipes` in local-graph, but change it in local-search:
+
+```text
+assistant  KEY_3  graph/recipes:read search/recipes:write
 ```
 
 - **`read`** lets it search, ask, list and export. **`write`** also lets it add, change and delete, including the whole collection. `work-*` is every name that starts with `work-`.
@@ -192,7 +198,8 @@ assistant  KEY_3  recipes:read work-notes:read
 - **The shared keys still open every collection,** even `LOCAL_AI_READ_API_KEY`. So take them out of an app that you want to limit.
 - **These keys don't open the other three tools.** If those need a key, also give the app the tool's own, such as `SPEAK_READ_API_KEY`.
 - **With any app in the list, local-graph and local-search always need a key.** The list must be right too, or they don't start: `docker compose logs local-graph` says which line is wrong.
-- `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS` add apps to one tool alone. Empty means that no app's key works there.
+- `GRAPH_COLLECTION_KEYS` and `SEARCH_COLLECTION_KEYS` are lists for one tool alone, beside the shared one. Empty means that no app's key works there.
+- **Before 0.17, these settings were called `LOCAL_AI_APP_KEYS`, `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`.** The old names still work. If you set both, only the new one counts. The helper changes `LOCAL_AI_APP_KEYS` to the new name when it next saves the list.
 - **This separates apps, not the people who use them.** If an app has several users, it must still check who can see what.
 - If the tools are [inside your app](README.md#4-put-it-inside-your-app), the helper isn't there, so change the list by hand.
 

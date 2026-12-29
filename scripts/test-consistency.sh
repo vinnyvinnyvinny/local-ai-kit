@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 id="local-ai-kit-consistency-test-$$"
-export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key LOCAL_AI_APP_KEYS=$'\none app-key things:read made-*:write\n' SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
+export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key LOCAL_AI_COLLECTION_KEYS=$'\none app-key things:read made-*:write\n' SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
 export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 kit() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
@@ -121,7 +121,7 @@ for tool in graph search; do
   expect "only an app's key: a key is needed" 401 "$(code invalid_api_key)" "http://localhost:${!port}/collections"
   expect "only an app's key: it works" 200 '[.collections[].name] == ["things"]' "${app[@]}" "http://localhost:${!port}/collections"
 done
-export LOCAL_AI_APP_KEYS=
+export LOCAL_AI_COLLECTION_KEYS=
 
 echo "With only the read-only key, nobody can make changes, and the tools can still use each other"
 LOCAL_AI_API_KEY= kit up -d --wait

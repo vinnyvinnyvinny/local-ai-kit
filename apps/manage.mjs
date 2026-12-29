@@ -1,4 +1,4 @@
-// Gives apps keys of their own, by asking questions and changing LOCAL_AI_APP_KEYS in .env. Nothing is
+// Gives apps keys of their own, by asking questions and changing LOCAL_AI_COLLECTION_KEYS in .env. Nothing is
 // saved until the end of each answer, and the rest of .env stays as it is. To use it, next to
 // compose.yaml: docker compose run --rm apps
 import { randomBytes } from 'node:crypto';
@@ -7,15 +7,17 @@ import { createInterface } from 'node:readline';
 
 const FOLDER = process.env.KIT_FOLDER ?? '/kit';
 const FILE = `${FOLDER}/.env`;
-const SETTING = 'LOCAL_AI_APP_KEYS';
+const SETTING = 'LOCAL_AI_COLLECTION_KEYS';
+/** What it was called before 0.17. It still works, and gets the new name when this next saves the list. */
+const OLD_SETTING = 'LOCAL_AI_APP_KEYS';
 const TOOLS = [
-  { name: 'local-graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
-  { name: 'local-search', prefix: 'SEARCH', url: 'http://local-search:9878' },
+  { name: 'local-graph', short: 'graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
+  { name: 'local-search', short: 'search', prefix: 'SEARCH', url: 'http://local-search:9878' },
 ];
 // The same rules as in the tools.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 const COLLECTION = /^(\*|[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\*?)$/;
-const GRANT = /^(\*|[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\*?):(read|write)$/;
+const GRANT = /^(?:(graph|search)\/)?(\*|[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\*?):(read|write)$/;
 
 /** Something to tell the person, instead of a fault in this code. */
 class Problem extends Error {}
@@ -44,10 +46,10 @@ function find(text, name) {
 const valueOf = (text, name) => find(text, name)?.value;
 
 /** The text with a setting changed, or taken out if the value is null. */
-function change(text, name, value) {
+function change(text, name, value, old = name) {
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   const line = value === null ? '' : `${name}=${value.includes('\n') ? `'${value}'` : value}`.replaceAll('\n', newline);
-  const found = find(text, name);
+  const found = find(text, old);
   if (!found) return value === null ? text : text + (text === '' || text.endsWith('\n') ? '' : newline) + line + newline;
   const rest = text.slice(found.end);
   return text.slice(0, found.start) + line + (value === null ? rest.replace(/^\r?\n/, '') : rest);
@@ -72,13 +74,21 @@ function save(before, after) {
 
 // ── The list of apps ─────────────────────────────────────────────────────────
 
+/** The list, whichever name it has. */
+function listIn(text) {
+  const [now, before] = [valueOf(text, SETTING), valueOf(text, OLD_SETTING)];
+  if (now !== undefined && before !== undefined) throw new Problem(`.env has both ${SETTING} and ${OLD_SETTING}, its old name. Move every line into ${SETTING}, remove the other, then try again.`);
+  return { name: before === undefined ? SETTING : OLD_SETTING, value: now ?? before };
+}
+const changeList = (text, lines) => change(text, SETTING, write(lines), listIn(text).name);
+
 /** Each line, as an app's key, or as it is if it's empty or a comment. */
-function parse(value) {
+function parse({ name, value }) {
   return (value ?? '').trim().split(/\r?\n/).filter(Boolean).map((line, i) => {
     const [app, key, ...grants] = line.trim().split(/\s+/);
     if (!app || app.startsWith('#')) return { line: line.trim() };
     if (!NAME.test(app) || !key || GRANT.test(key) || key.includes("'") || grants.length === 0 || !grants.every(grant => GRANT.test(grant))) {
-      throw new Problem(`Line ${i + 1} of ${SETTING} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
+      throw new Problem(`Line ${i + 1} of ${name} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
     }
     return { app, key, grants };
   });
@@ -93,9 +103,21 @@ function appsIn(lines) {
 }
 
 const spoken = collection => (collection === '*' ? 'every collection' : collection.endsWith('*') ? `everything starting with ${collection.slice(0, -1)}` : collection);
+/** What an app can do in one tool, by collection. If a line says both read and write for one, write counts. */
+function accessIn({ short }, grants) {
+  const access = { write: [], read: [] };
+  for (const grant of grants) {
+    const [, only, collection, kind] = GRANT.exec(grant);
+    if (!only || only === short) access[kind].push(collection);
+  }
+  const writes = [...new Set(access.write)];
+  return { writes, reads: [...new Set(access.read)].filter(name => !writes.includes(name)) };
+}
 function describe(grants) {
-  const names = access => grants.filter(grant => grant.endsWith(`:${access}`)).map(grant => spoken(grant.replace(/:\w+$/, ''))).join(', ');
-  return [names('write') && `can read and change ${names('write')}`, names('read') && `can only read ${names('read')}`].filter(Boolean).join('; ');
+  const parts = ({ writes, reads }) => [writes.length > 0 && `can read and change ${writes.map(spoken).join(', ')}`, reads.length > 0 && `can only read ${reads.map(spoken).join(', ')}`].filter(Boolean);
+  const all = TOOLS.map(tool => parts(accessIn(tool, grants)));
+  if (all.every(each => each.join() === all[0].join())) return all[0].join('; ');
+  return TOOLS.flatMap(({ name }, i) => (all[i].length > 0 ? all[i].map(part => `${part} in ${name}`) : [`can't use ${name}`])).join('; ');
 }
 
 /** The keys that open a tool, by the same rules as compose.yaml. */
@@ -108,8 +130,8 @@ function keysOf(text, { prefix }) {
 }
 
 /** Names of collections there are now. Only a help, so it's fine if the tools can't be reached. */
-async function known(text) {
-  const lists = await Promise.all(TOOLS.map(async tool => {
+async function known(text, tools) {
+  const lists = await Promise.all(tools.map(async tool => {
     try {
       const { main, read } = keysOf(text, tool);
       const key = main || read;
@@ -163,15 +185,23 @@ async function askCollections(question) {
   }
 }
 async function askGrants(text) {
-  const there = await known(text);
   say();
-  if (there.length > 0) say(`Collections there are now: ${there.join(', ')}`);
+  const same = await agree('Should it have the same access in local-graph and local-search?');
   say('Type names with spaces between them. A collection that doesn\'t exist yet is fine.');
   say('work-* means every collection starting with work-. On its own, * means all of them.');
   for (;;) {
-    const writes = await askCollections('Which can it read, change and delete? Press Enter for none:');
-    const reads = (await askCollections('Which can it only read? Press Enter for none:')).filter(name => !writes.includes(name));
-    if (writes.length + reads.length > 0) return [...writes.map(name => `${name}:write`), ...reads.map(name => `${name}:read`)];
+    const grants = [];
+    // Both at once, or one after the other.
+    for (const tools of same ? [TOOLS] : TOOLS.map(tool => [tool])) {
+      const [where, start] = same ? ['', ''] : [` in ${tools[0].name}`, `${tools[0].short}/`];
+      const there = await known(text, tools);
+      say();
+      if (there.length > 0) say(`Collections there are now${where}: ${there.join(', ')}`);
+      const writes = await askCollections(`Which can it read, change and delete${where}? Press Enter for none:`);
+      const reads = (await askCollections(`Which can it only read${where}? Press Enter for none:`)).filter(name => !writes.includes(name));
+      grants.push(...writes.map(name => `${start}${name}:write`), ...reads.map(name => `${start}${name}:read`));
+    }
+    if (grants.length > 0) return grants;
     say('It needs at least one collection.');
   }
 }
@@ -222,7 +252,7 @@ async function add(text, lines, apps) {
     for (const { prefix } of open) after = change(after, `${prefix}_API_KEY`, main);
   }
   const key = newKey();
-  save(text, change(after, SETTING, write([...lines, { app, key, grants }])));
+  save(text, changeList(after, [...lines, { app, key, grants }]));
   if (main) {
     say();
     say('Your main key. It opens every collection, so don\'t give it to an app that you want to limit:');
@@ -242,7 +272,7 @@ async function edit(text, lines, apps) {
   say();
   say(`${app} ${describe(grants)}.`);
   if (!(await agree('Is that right?'))) return say('Nothing was changed.');
-  save(text, change(text, SETTING, write(lines.map(line => (line.app === app ? { ...line, grants } : line)))));
+  save(text, changeList(text, lines.map(line => (line.app === app ? { ...line, grants } : line))));
   say('Its key stays the same.');
   saved();
 }
@@ -254,14 +284,14 @@ async function replaceKey(text, lines, apps) {
   if (mine.length > 1) {
     say(`${app} has ${mine.length} keys. The newest one is the last that was made here.`);
     if (!(await agree('Does the app use the newest one now? Then the others can go'))) return say('Nothing was changed.');
-    save(text, change(text, SETTING, write(lines.filter(line => line.app !== app || line === mine.at(-1)))));
+    save(text, changeList(text, lines.filter(line => line.app !== app || line === mine.at(-1))));
     say('Only the newest key is left.');
     return saved();
   }
   const keep = await agree('Should the old key work until the app has the new one? Say no if someone else may have it');
   const key = newKey();
   const fresh = { ...mine[0], key };
-  save(text, change(text, SETTING, write(keep ? [...lines, fresh] : lines.map(line => (line === mine[0] ? fresh : line)))));
+  save(text, changeList(text, keep ? [...lines, fresh] : lines.map(line => (line === mine[0] ? fresh : line))));
   showKey(app, key);
   if (keep) say(`When the app uses it, choose "new key" for ${app} again, to remove the old one.`);
   saved();
@@ -271,7 +301,7 @@ async function remove(text, lines, apps) {
   const app = await choose(apps);
   if (!app) return;
   const left = lines.filter(line => line.app !== app);
-  const after = change(text, SETTING, write(left));
+  const after = changeList(text, left);
   const opened = apps.size > 1 ? [] : TOOLS.filter(tool => Object.values(keysOf(text, tool)).every(key => key === '')).map(({ name }) => name);
   if (opened.length > 0) say(`Careful: this is the last app, and there is no other key. ${opened.join(' and ')} will then need no key, so anyone who can connect can read and change everything.`);
   if (!(await agree(`Remove ${app}? Its key stops working. What it stored stays.`))) return say('Nothing was changed.');
@@ -284,7 +314,7 @@ const ACTIONS = { 1: add, 2: edit, 3: replaceKey, 4: remove };
 
 async function menu() {
   const text = readFile();
-  const lines = parse(valueOf(text, SETTING));
+  const lines = parse(listIn(text));
   const apps = appsIn(lines);
   say();
   if (apps.size === 0) say('No app has a key of its own yet.');
@@ -293,8 +323,9 @@ async function menu() {
     [...apps].forEach(([app, all], i) => say(`  ${i + 1}. ${app} ${describe(all[0].grants)}${all.length > 1 ? ` (${all.length} keys)` : ''}`));
   }
   for (const { name, prefix } of TOOLS) {
-    if (valueOf(text, `${prefix}_APP_KEYS`) === '') say(`${name} ignores this list, because of ${prefix}_APP_KEYS= in .env.`);
-    else if (valueOf(text, `${prefix}_APP_KEYS`)) say(`${name} also has a list of its own, ${prefix}_APP_KEYS, which can only be changed by hand.`);
+    const own = [`${prefix}_COLLECTION_KEYS`, `${prefix}_APP_KEYS`].find(each => valueOf(text, each) !== undefined);
+    if (own && valueOf(text, own) === '') say(`${name} ignores this list, because of ${own}= in .env.`);
+    else if (own) say(`${name} also has a list of its own, ${own}, which can only be changed by hand.`);
   }
   say();
   say('  1  Add an app');
