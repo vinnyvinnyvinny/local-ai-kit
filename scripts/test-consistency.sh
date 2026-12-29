@@ -7,7 +7,6 @@ cd "$(dirname "$0")/.."
 
 id="local-ai-kit-consistency-test-$$"
 export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
-export EMBED_READ_API_KEY=read-key SPEAK_READ_API_KEY=read-key TRANSCRIBE_READ_API_KEY=read-key
 export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 kit() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
@@ -104,6 +103,24 @@ for tool in embed speak transcribe; do
   port="${tool^^}_PORT"
   expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "http://localhost:${!port}/models/none/pull" -d '{bad'
 done
+
+echo "With only the read-only key, nobody can make changes, and the tools can still use each other"
+LOCAL_AI_API_KEY= kit up -d --wait
+for tool in embed graph search speak transcribe; do
+  port="${tool^^}_PORT"
+  url="http://localhost:${!port}"
+  expect 'only the read-only key: a key is needed' 401 "$(code invalid_api_key)" "$url/access"
+  expect 'only the read-only key: the old main key is refused' 401 "$(code invalid_api_key)" "${key[@]}" "$url/access"
+  expect 'only the read-only key: what it allows' 200 '.access == "read_only"' "${reader[@]}" "$url/access"
+  change=$([[ $tool = graph || $tool = search ]] && echo collections/things || echo models/none)
+  method=$([[ $tool = transcribe ]] && echo POST || echo DELETE)
+  [ $tool = transcribe ] && change=models/unload
+  expect "only the read-only key: it can't change anything" 403 "$(code read_only_key)" "${reader[@]}" -X $method "$url/$change"
+done
+tool=search
+# This is only ready if local-embed accepts the key that local-search sends.
+expect 'only the read-only key: local-search can use local-embed' 200 '.model_ready == true' "http://localhost:$SEARCH_PORT/health"
+expect 'only the read-only key: searching what was stored' 200 '(.results | length) == 3' "${reader[@]}" "http://localhost:$SEARCH_PORT/collections/things/search" -d '{"query": "thing"}'
 
 [ $failed = 0 ] || exit 1
 echo "All tests passed"

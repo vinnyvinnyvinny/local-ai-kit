@@ -75,6 +75,26 @@ for address in "$EMBED_PORT/models" "$SEARCH_PORT/collections" "$TRANSCRIBE_PORT
   [ "$(status "$address" test-key) $(status "$address" graph-key) $(status "$address")" = "200 401 401" ]
 done
 
+echo "== On their own: a shared read-only key works everywhere, and alone it makes every tool read-only"
+# Usage: access TOOL [KEY]. Says read_write, read_only, or invalid_api_key if it's refused.
+access() { local port="${1^^}_PORT"; curl -s "http://localhost:${!port}/access" ${2:+-H "authorization: Bearer $2"} | jq -r '.access // .code'; }
+# Usage: allows TOOL NO-KEY READ-KEY MAIN-KEY, with what each should be allowed.
+allows() {
+  local got="$(access "$1") $(access "$1" read-key) $(access "$1" test-key)"
+  [ "$got" = "$2 $3 $4" ] || { echo "$1 allows $got, not $2 $3 $4"; exit 1; }
+}
+LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key alone up -d --wait
+for tool in embed graph search speak transcribe; do allows $tool invalid_api_key read_only read_write; done
+LOCAL_AI_READ_API_KEY=read-key alone up -d --wait
+for tool in embed graph search speak transcribe; do allows $tool invalid_api_key read_only invalid_api_key; done
+
+echo "== On their own: a tool whose main key is turned off stays open, unless it has its own read-only key"
+LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_API_KEY= GRAPH_API_KEY= TRANSCRIBE_API_KEY= TRANSCRIBE_READ_API_KEY=read-key EMBED_READ_API_KEY= alone up -d --wait
+for tool in speak graph; do allows $tool read_write read_write read_write; done
+allows transcribe invalid_api_key read_only invalid_api_key
+allows embed invalid_api_key invalid_api_key read_write
+allows search invalid_api_key read_only read_write
+
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed graph search speak transcribe; do
   env "${tool^^}_COPIES=0" "${tool^^}_PULL=never" docker compose -p "$id" -f "$one_file/compose.yaml" up -d --wait

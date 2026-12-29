@@ -25,6 +25,11 @@ docker compose -p local-ai-kit-demo down -v
 
 **To use [a key for each tool](settings.md#a-key-for-each-tool), or [a read-only key](settings.md#a-read-only-key),** you need 0.12 or later. Earlier versions ignore them, so a tool that has only a key of its own stays open. For a read-only key in local-embed, local-speak or local-transcribe, you need 0.13 or later.
 
+**From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
+
+- Whoever has it can now also use local-embed, local-speak and local-transcribe, but not change them. To prevent that, set `EMBED_READ_API_KEY=`, `SPEAK_READ_API_KEY=` and `TRANSCRIBE_READ_API_KEY=`, with nothing after them.
+- If one of those three was open because no main key was set, it now needs this key, and is read-only. To keep it open, turn its main key off, as in `SPEAK_API_KEY=`.
+
 **To run the kit from `compose.yaml` alone,** you need 0.9 or later.
 
 **To run the document reader with one setting,** you need 0.8 or later.

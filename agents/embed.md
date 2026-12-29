@@ -78,4 +78,4 @@ Scores have no fixed scale, so compare them with each other. Before choosing a c
 | `413` | `invalid_request` | Over 1 MB. Send fewer texts at a time |
 | `503` | `model_not_downloaded` | It may still be downloading. Wait, then try again |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-embed/v1.5.0/API.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9877/v1`.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-embed/v1.6.0/API.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9877/v1`.

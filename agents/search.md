@@ -169,4 +169,4 @@ To also get complete lists, such as everything that a person works on, add the l
 | `413` | `invalid_request` | Send fewer documents at a time |
 | `503` | `model_not_downloaded`, `embed_unavailable` | local-embed isn't ready. Documents you have already sent are safe |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-search/v0.6.0/API.md), including restoring a backup and changing how text is split.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-search/v0.7.0/API.md), including restoring a backup and changing how text is split.

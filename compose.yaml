@@ -15,7 +15,7 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
-    image: ghcr.io/vinnyvinnyvinny/local-embed:1.5.0
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.6.0
     # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
     pull_policy: ${EMBED_PULL:-missing}
@@ -29,7 +29,9 @@ services:
       - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - READ_API_KEY=${EMBED_READ_API_KEY:-}
+      - READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${EMBED_API_KEY+main}${EMBED_READ_API_KEY:+,read}
     mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
     memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s
@@ -41,7 +43,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-graph
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.3.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.4.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}
@@ -55,6 +57,8 @@ services:
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${GRAPH_API_KEY+main}${GRAPH_READ_API_KEY:+,read}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     stop_grace_period: 30s
@@ -66,7 +70,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-search
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.6.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.7.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}
@@ -76,6 +80,8 @@ services:
     environment:
       - EMBED_URL=${SEARCH_EMBED_URL:-http://local-embed:9877}
       - EMBED_API_KEY=${SEARCH_EMBED_API_KEY:-${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}}
+      # Used if local-embed has no main key.
+      - EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       - SEARCH_WORDS_WEIGHT=${SEARCH_WORDS_WEIGHT:-}
       - SEARCH_SHARED_WORDS_WEIGHT=${SEARCH_SHARED_WORDS_WEIGHT:-}
       - SEARCH_MAX_REQUEST_MB=${SEARCH_MAX_REQUEST_MB:-}
@@ -83,6 +89,8 @@ services:
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${SEARCH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -99,7 +107,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-speak
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    image: ghcr.io/vinnyvinnyvinny/local-speak:1.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.8.0
     # 0 turns it off. Also set SPEAK_PULL=never to skip downloading its image.
     scale: ${SPEAK_COPIES:-1}
     pull_policy: ${SPEAK_PULL:-missing}
@@ -117,7 +125,9 @@ services:
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - READ_API_KEY=${SPEAK_READ_API_KEY:-}
+      - READ_API_KEY=${SPEAK_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${SPEAK_API_KEY+main}${SPEAK_READ_API_KEY:+,read}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.
@@ -131,7 +141,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-transcribe
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.3.0
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.4.0
     # 0 turns it off. Also set TRANSCRIBE_PULL=never to skip downloading its image.
     scale: ${TRANSCRIBE_COPIES:-1}
     pull_policy: ${TRANSCRIBE_PULL:-missing}
@@ -146,7 +156,9 @@ services:
       - HF_TOKEN=${HF_TOKEN:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - READ_API_KEY=${TRANSCRIBE_READ_API_KEY:-}
+      - READ_API_KEY=${TRANSCRIBE_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${TRANSCRIBE_API_KEY+main}${TRANSCRIBE_READ_API_KEY:+,read}
     # Enough for every model except whisper-large, which needs about 14g.
     mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
     memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
@@ -240,6 +252,12 @@ services:
       - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - SPEAK_API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
       - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
+      # Used for the tools that have no main key.
+      - EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      - GRAPH_READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      - SEARCH_READ_API_KEY=${SEARCH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      - SPEAK_READ_API_KEY=${SPEAK_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      - TRANSCRIBE_READ_API_KEY=${TRANSCRIBE_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       # Any language model that accepts OpenAI's chat requests. The address must work from
       # inside a container, so not localhost.
       - LLM_URL=${DEMO_LLM_URL:-http://demo-llm:8080/v1}
@@ -773,7 +791,7 @@ configs:
       import { readFileSync } from 'node:fs';
       import { createServer } from 'node:http';
 
-      const { EMBED_API_KEY, GRAPH_API_KEY, LLM_API_KEY, LLM_MODEL, LLM_URL, SEARCH_API_KEY, SPEAK_API_KEY, TRANSCRIBE_API_KEY } = process.env;
+      const { LLM_API_KEY, LLM_MODEL, LLM_URL } = process.env;
       const EMBED = 'http://local-embed:9877';
       const GRAPH = 'http://local-graph:9875';
       const SEARCH = 'http://local-search:9878';
@@ -781,7 +799,8 @@ configs:
       const TRANSCRIBE = 'http://local-transcribe:9876';
 
       // Each tool can have a key of its own, or none.
-      const KEYS = { [EMBED]: EMBED_API_KEY, [GRAPH]: GRAPH_API_KEY, [SEARCH]: SEARCH_API_KEY, [SPEAK]: SPEAK_API_KEY, [TRANSCRIBE]: TRANSCRIBE_API_KEY };
+      const keyOf = tool => process.env[`$${tool}_API_KEY`] || process.env[`$${tool}_READ_API_KEY`];
+      const KEYS = { [EMBED]: keyOf('EMBED'), [GRAPH]: keyOf('GRAPH'), [SEARCH]: keyOf('SEARCH'), [SPEAK]: keyOf('SPEAK'), [TRANSCRIBE]: keyOf('TRANSCRIBE') };
       const keyHeader = key => (key ? { authorization: `Bearer $${key}` } : {});
 
       // The demo shares local-search and local-graph with everything else that uses them, so what it stores

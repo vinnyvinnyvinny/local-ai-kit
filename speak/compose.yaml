@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    image: ghcr.io/vinnyvinnyvinny/local-speak:1.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.8.0
     # 0 turns it off. Also set SPEAK_PULL=never to skip downloading its image.
     scale: ${SPEAK_COPIES:-1}
     pull_policy: ${SPEAK_PULL:-missing}
@@ -21,7 +21,9 @@ services:
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - READ_API_KEY=${SPEAK_READ_API_KEY:-}
+      - READ_API_KEY=${SPEAK_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
+      - OWN_KEYS=${SPEAK_API_KEY+main}${SPEAK_READ_API_KEY:+,read}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.

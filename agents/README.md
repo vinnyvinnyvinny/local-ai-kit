@@ -148,7 +148,7 @@ Say what you have stored and how you chose the ids and labels. Without that, a l
 | Connection refused | It isn't running, or you are in a container. See [step 2](#2-see-what-is-already-there) |
 | No answer for a long time | Most tools do one thing at a time. Allow several minutes for long audio or documents |
 
-**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`, unless the tool has [one of its own](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/settings.md), such as `GRAPH_API_KEY`. Ask the person before you read it, and don't show it, or write it in files that are shared:
+**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`, unless the tool has [one of its own](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/settings.md), such as `GRAPH_API_KEY`. If there is only a `LOCAL_AI_READ_API_KEY`, use that, but nobody can make changes then. Ask the person before you read it, and don't show it, or write it in files that are shared:
 
 <!-- not run by the test -->
 ```bash
@@ -186,7 +186,7 @@ Everything on these pages applies to the app's code too. If the app runs in Dock
 ```yaml
 # example-compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.13.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.14.0:search
 
 services:
   app:
