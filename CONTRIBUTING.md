@@ -21,6 +21,7 @@ Each uses containers and storage of its own, which it removes afterwards, and po
 |---|---|---|
 | `scripts/test-docs.sh` | Runs the commands and code in [the guides](docs/README.md) and [the pages for agents](agents/README.md) | 970 MB of models, and the document reader |
 | `scripts/test.sh` | Both ways of using the tools: on their own, and inside an app | 970 MB of models |
+| `scripts/test-apps.sh` | [Apps' keys](docs/settings.md#keys-for-some-collections), and the helper that makes them | None |
 | `scripts/test-demo.sh` | The demo | 2.5 GB of models |
 | `scripts/test-pdf.sh` | [Reading PDFs and Word files](pdf/README.md) | 375 MB, plus local-search and local-embed |
 | `scripts/test-consistency.sh` | That the tools follow [the rules they share](CONVENTIONS.md) | 138 MB of models |

@@ -58,6 +58,12 @@ services.push(`  # The demo: a page that uses all five tools to answer a spoken 
 ${onlyIfAsked(demo, 'demo')}`);
 volumes.push(section('demo/compose.yaml', 'volumes'));
 
+// The helper that changes .env. "docker compose run" starts it, whatever the profile.
+const apps = swap(section('apps/compose.yaml', 'services'), '      - ./manage.mjs:/apps/manage.mjs:ro\n', '').replace(/$/, `
+    configs:
+      - { source: apps-code, target: /apps/manage.mjs }`);
+services.push(`  # A helper that gives apps keys of their own, by changing .env: docker compose run --rm apps\n${onlyIfAsked(apps, 'apps')}`);
+
 // Compose would replace anything after a single $.
 const config = (name, path) => `  ${name}:\n    content: |\n${indent(read(path).trimEnd().replaceAll('$', '$$$$'), 6)}`;
 
@@ -65,6 +71,8 @@ const built = `# local-ai-kit: the local building blocks for AI apps, in one fil
 #   docker compose up -d
 # To start the demo too, then open http://localhost:9870:
 #   docker compose up -d demo
+# To give an app a key that only opens some collections:
+#   docker compose run --rm apps
 # To change a setting, or turn something off, put it in a file called .env next to this one:
 #   https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/.env.example
 # Guides: https://github.com/vinnyvinnyvinny/local-ai-kit/blob/main/docs/README.md
@@ -87,9 +95,9 @@ networks:
     name: \${LOCAL_AI_NETWORK:-local-ai-kit}-xberg
     internal: true
 
-# The code of the document reader's page, and of the demo. There are no settings below here.
+# The code of the document reader's page, the helper for apps' keys, and the demo. There are no settings below here.
 configs:
-${[config('xberg-page-server', 'pdf/page/server.mjs'), config('xberg-page-html', 'pdf/page/page.html'), config('xberg-code', 'pdf/xberg.mjs'), config('demo-server', 'demo/server.mjs'), config('demo-html', 'demo/page.html'), config('demo-sample', 'demo/sample.json')].join('\n')}
+${[config('xberg-page-server', 'pdf/page/server.mjs'), config('xberg-page-html', 'pdf/page/page.html'), config('xberg-code', 'pdf/xberg.mjs'), config('apps-code', 'apps/manage.mjs'), config('demo-server', 'demo/server.mjs'), config('demo-html', 'demo/page.html'), config('demo-sample', 'demo/sample.json')].join('\n')}
 `;
 
 if (!process.argv.includes('--check')) {

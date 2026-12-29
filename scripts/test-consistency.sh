@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 id="local-ai-kit-consistency-test-$$"
-export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
+export LOCAL_AI_NETWORK="$id" LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key LOCAL_AI_APP_KEYS=$'\none app-key things:read made-*:write\n' SPEAK_AUTO_DOWNLOAD=false TRANSCRIBE_AUTO_DOWNLOAD=false
 export EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 kit() { docker compose -p "$id" -f compose.yaml "$@"; }
 trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; kit down -v -t 5; exit $code' EXIT
@@ -24,6 +24,7 @@ expect() {
 }
 key=(-H 'Authorization: Bearer test-key')
 json=("${key[@]}" -H 'Content-Type: application/json')
+app=(-H 'Authorization: Bearer app-key' -H 'Content-Type: application/json')
 reader=(-H 'Authorization: Bearer read-key' -H 'Content-Type: application/json')
 # An error has a message for people and a code for apps.
 code() { echo "(.error | type == \"string\" and length > 10) and .code == \"$1\""; }
@@ -96,13 +97,31 @@ for tool in graph search; do
   expect "the read-only key can't store" 403 "$(code read_only_key)" "${reader[@]}" -X PUT "$url/$things" -d "{\"$things\": []}"
   expect "the read-only key can't delete" 403 "$(code read_only_key)" "${reader[@]}" -X DELETE "$url"
 
+  all_of_them="http://localhost:${!port}/collections"
+  expect "an app's key can read its collection" 200 '(.results | length) == 3' "${app[@]}" "$ask" -d "{$all}"
+  expect "an app's key can't change one that it can only read" 403 "$(code read_only_key)" "${app[@]}" -X DELETE "$url"
+  expect "an app's key can't use another collection" 403 "$(code collection_not_allowed)" "${app[@]}" "$all_of_them/none"
+  expect "an app's key can use names that start its way" 404 "$(code unknown_collection)" "${app[@]}" -X DELETE "$all_of_them/made-up"
+  expect "an app's key lists only its own" 200 '[.collections[].name] == ["things"]' "${app[@]}" "$all_of_them"
+  expect "what an app's key allows" 200 '.access == "read_write" and .collections == [{"name": "things", "access": "read_only"}, {"name": "made-*", "access": "read_write"}]' "${app[@]}" "http://localhost:${!port}/access"
+
   curl -fsS "${key[@]}" "$url/export" -o /dev/null
   expect 'importing over a collection' 409 "$(code collection_exists)" "${key[@]}" -H 'Content-Type: application/x-ndjson' "$url/import" -d '{}'
 done
 for tool in embed speak transcribe; do
   port="${tool^^}_PORT"
   expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "http://localhost:${!port}/models/none/pull" -d '{bad'
+  expect "an app's key only opens the tools that store things" 401 "$(code invalid_api_key)" "${app[@]}" "http://localhost:${!port}/models"
 done
+
+echo "An app's key alone closes both tools that store things"
+LOCAL_AI_API_KEY= LOCAL_AI_READ_API_KEY= kit up -d --wait local-graph local-search
+for tool in graph search; do
+  port="${tool^^}_PORT"
+  expect "only an app's key: a key is needed" 401 "$(code invalid_api_key)" "http://localhost:${!port}/collections"
+  expect "only an app's key: it works" 200 '[.collections[].name] == ["things"]' "${app[@]}" "http://localhost:${!port}/collections"
+done
+export LOCAL_AI_APP_KEYS=
 
 echo "With only the read-only key, nobody can make changes, and the tools can still use each other"
 LOCAL_AI_API_KEY= kit up -d --wait

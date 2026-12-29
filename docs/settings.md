@@ -114,7 +114,7 @@ Authorization: Bearer YOUR_KEY
 
 - OpenAI's libraries send it this way if you give it to them as their API key. The browser pages ask for it.
 - To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](../example/compose.yaml) does.
-- Whoever has this key can use every service, and read, change and delete all that is stored. To limit an app, give it [a key that can only read](#a-read-only-key), or [one that opens a single tool](#a-key-for-each-tool).
+- Whoever has this key can use every service, and read, change and delete all that is stored. To limit an app, give it [a key that can only read](#a-read-only-key), [one that opens a single tool](#a-key-for-each-tool), or [one that opens some collections](#keys-for-some-collections).
 - **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
 - If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
 
@@ -129,7 +129,7 @@ LOCAL_AI_API_KEY=main-key
 LOCAL_AI_READ_API_KEY=read-only-key
 ```
 
-- **In local-graph and local-search,** it can search, ask questions, list and export, but not add, change or delete anything. It can read everything that is stored: it protects against damage, not against seeing things.
+- **In local-graph and local-search,** it can search, ask questions, list and export, but not add, change or delete anything. It can read everything that is stored: it protects against damage, not against seeing things. For that, there are [keys for some collections](#keys-for-some-collections).
 - **In local-embed, local-speak and local-transcribe,** it can do everything except change their models or voices. local-transcribe only uses models that are already downloaded.
 - Anything else answers `403`, with the code `read_only_key`. The browser pages work with it, and hide what it can't do.
 - It must be different from every main key, or the tools don't start.
@@ -165,6 +165,36 @@ The names start with `EMBED_`, `GRAPH_`, `SEARCH_`, `SPEAK_` and `TRANSCRIBE_`. 
 - **`GRAPH_READ_API_KEY=` means no read-only key works in local-graph.** Only a main key does.
 
 A tool with no key at all is open to anyone who can connect. **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, that is anyone on your network.** For local-graph and local-search, it includes deleting what is stored. If you set `GRAPH_API_KEY` but no shared key, that is so for the other four tools.
+
+### Keys for some collections
+
+local-graph and local-search keep things in collections. To keep apps or AI agents out of each other's, give each a key that only opens its own. This asks a few questions, makes the keys, and saves them in `.env`:
+
+<!-- not run by the test -->
+```bash
+docker compose run --rm apps
+```
+
+It can add an app, change what it can use, give it a new key, or remove it. Then run `docker compose up -d`, and give each app its key. If the two tools had no key before, it also makes a main one for you, in `GRAPH_API_KEY` and `SEARCH_API_KEY`.
+
+You can also change the list by hand. Each line is an app: a name, a key, then the collections it can use, in both tools:
+
+```text
+LOCAL_AI_APP_KEYS='
+recipes    KEY_1  recipes:write
+work       KEY_2  work-*:write
+assistant  KEY_3  recipes:read work-notes:read
+'
+```
+
+- **`read`** lets it search, ask, list and export. **`write`** also lets it add, change and delete, including the whole collection. `work-*` is every name that starts with `work-`.
+- Any other collection answers `403`, with the code `collection_not_allowed`, whether or not it exists.
+- **The shared keys still open every collection,** even `LOCAL_AI_READ_API_KEY`. So take them out of an app that you want to limit.
+- **These keys don't open the other three tools.** If those need a key, also give the app the tool's own, such as `SPEAK_READ_API_KEY`.
+- **With any app in the list, local-graph and local-search always need a key.** The list must be right too, or they don't start: `docker compose logs local-graph` says which line is wrong.
+- `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS` add apps to one tool alone. Empty means that no app's key works there.
+- **This separates apps, not the people who use them.** If an app has several users, it must still check who can see what.
+- If the tools are [inside your app](README.md#4-put-it-inside-your-app), the helper isn't there, so change the list by hand.
 
 ## Apps in other Compose projects
 

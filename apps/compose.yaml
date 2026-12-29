@@ -1,0 +1,14 @@
+# The helper that gives apps keys of their own, by changing .env. This is only part of
+# ../compose.yaml, and doesn't run by itself. To use it there: docker compose run --rm apps
+services:
+  apps:
+    # local-graph's image, because it has Node in it, and most people have it already.
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.6.0
+    entrypoint: ["node", "/apps/manage.mjs"]
+    # .env can belong to anyone. It keeps its owner.
+    user: "0:0"
+    volumes:
+      - ./manage.mjs:/apps/manage.mjs:ro
+      # The folder with .env in it.
+      - ./:/kit
+    healthcheck: { disable: true }
