@@ -159,7 +159,7 @@ curl -f 'http://localhost:9875/collections/shop/import?mode=replace' \
 
 ## Good to know
 
-- **It doesn't read text.** Your app, or a language model it uses, has to turn text into links.
+- **It doesn't read text.** Your app, or a language model it uses, has to turn text into links: [here is how](links-from-text.md).
 - **Links can have dates,** `since` and `until`. Ended ones are left out unless you add `"any_date": true`.
 - **When going several steps, say what to `follow`.** Otherwise answers reach things that are only loosely related.
 - **Collections don't keep people apart.** Anyone who can reach the service can read everything in it.

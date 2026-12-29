@@ -89,9 +89,34 @@ Store each page in [local-search](https://raw.githubusercontent.com/vinnyvinnyvi
 
 ```python
 # store_pages.py
-import json, re, subprocess, sys, urllib.request
+import json, re, subprocess, sys, urllib.parse, urllib.request
 
 path, collection = sys.argv[1:3]
+
+def search(method, address, body=None):
+    request = urllib.request.Request(
+        f"http://localhost:9878/collections/{collection}/documents{address}",
+        data=json.dumps(body).encode() if body else None,
+        headers={"Content-Type": "application/json"},
+        method=method,
+    )
+    return urllib.request.urlopen(request).read().decode()
+
+def remove_all_but(ids):
+    # Removes what is stored from this file, except these ids.
+    old, after = [], {}
+    while after is not None:
+        page = json.loads(search("POST", "/list", {"filter": {"file": path}, "limit": 1000, **after}))
+        old += [document["id"] for document in page["documents"] if document["id"] not in ids]
+        after = {"after": page["next"]} if page.get("next") else None
+    for id in old:
+        search("DELETE", "/" + urllib.parse.quote(id, safe=""))
+    print(f"Removed {len(old)} old pages")
+
+if "--remove" in sys.argv:
+    remove_all_but([])
+    sys.exit()
+
 subprocess.run([sys.executable, "read_file.py", path, "pages.txt"], check=True)
 text = open("pages.txt", encoding="utf-8").read()
 # The text, then a page number and its text, and so on. Word files have no page numbers.
@@ -102,13 +127,10 @@ documents = [
     for number, page in pages
     if page.strip()  # local-search refuses empty text.
 ]
-request = urllib.request.Request(
-    f"http://localhost:9878/collections/{collection}/documents",
-    data=json.dumps({"wait": True, "documents": documents}).encode(),
-    headers={"Content-Type": "application/json"},
-    method="PUT",
-)
-print(urllib.request.urlopen(request).read().decode())
+if not documents:
+    sys.exit(f"{path}: no text, so nothing was changed")
+print(search("PUT", "", {"wait": True, "documents": documents}))
+remove_all_but([document["id"] for document in documents])
 ```
 
 ```bash
@@ -119,7 +141,11 @@ curl -sS http://localhost:9878/collections/agent-documents/search \
 
 The best match has the id `lease.pdf#3`: the file, and the page.
 
-When a file changes, delete its old pages first. If it now has fewer, the extra ones would otherwise stay.
+**When a file changes,** run it again with the same path. It replaces the file's pages, and removes any that are gone. **When a file is deleted, moved or renamed,** remove its pages, using the path you stored it with:
+
+```bash
+python3 store_pages.py lease.pdf agent-documents --remove
+```
 
 ## From a container
 

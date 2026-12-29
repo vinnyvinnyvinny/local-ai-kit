@@ -161,7 +161,12 @@ On a 450-page report from 1986, the second reading found about 5% more real word
 
 The example stores one document for each page. local-search then splits anything longer than 1,000 characters itself, so you rarely need smaller pieces. To change that, see [its chunk settings](https://github.com/vinnyvinnyvinny/local-search/blob/main/API.md#put-collectionsname).
 
-**When a file changes,** remove its old pages from local-search before adding the new ones. If it now has fewer pages, the extra ones would otherwise stay and turn up in answers. The example doesn't do this.
+**When files change,** run the example again. It reads every file afresh, then removes:
+
+- pages that a file no longer has, once the new version has been read. If a file can't be read, its old pages stay.
+- everything from files that are no longer in the folder. If the folder has no PDFs or Word files at all, it removes nothing, in case the folder is only missing.
+
+Do the same in your own app, or old text will turn up in answers. The example finds the old pages by their `file` label. It doesn't watch the folder, so run it whenever you like, or on a schedule.
 
 ## Speed and memory
 

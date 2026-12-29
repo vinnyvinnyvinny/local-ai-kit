@@ -10,6 +10,8 @@ From nothing to a working request in about ten minutes, most of it downloading. 
 | Turn text into speech | [local-speak](speak.md) | `http://localhost:9879` |
 | Turn text into embeddings, to compare or store myself | [local-embed](embed.md) | `http://localhost:9877` |
 | Get text out of PDFs and Word files | [The document reader](../pdf/README.md) | `http://localhost:9873` |
+| Answer questions from my own text | [Connecting a language model](language-model.md) | You bring the model |
+| Turn text into links for local-graph | [Getting links from text](links-from-text.md) | You bring the model |
 
 **Is an AI agent doing this for you?** Point it to [the pages for agents](../agents/README.md) instead, at this address:
 
