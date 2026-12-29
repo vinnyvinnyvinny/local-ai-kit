@@ -104,6 +104,12 @@ for tool in embed search speak transcribe; do [ "$(access $tool graph-key) $(acc
 LOCAL_AI_READ_API_KEY=read-key GRAPH_API_KEY=graph-key alone up -d --wait
 [ "$(access graph graph-key) $(access graph read-key) $(access speak read-key) $(access speak graph-key)" = "read_write read_only read_only invalid_api_key" ]
 
+echo "== On their own: a tool can have apps of its own beside the shared ones, or none"
+LOCAL_AI_API_KEY=test-key LOCAL_AI_APP_KEYS='everywhere shared-app notes:read' GRAPH_APP_KEYS='here graph-app notes:write' alone up -d --wait local-graph local-search
+[ "$(access graph shared-app) $(access graph graph-app) $(access search shared-app) $(access search graph-app)" = "read_only read_write read_only invalid_api_key" ]
+LOCAL_AI_API_KEY=test-key LOCAL_AI_APP_KEYS='everywhere shared-app notes:read' GRAPH_APP_KEYS= alone up -d --wait local-graph
+[ "$(access graph shared-app) $(access graph test-key)" = "invalid_api_key read_write" ]
+
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed graph search speak transcribe; do
   env "${tool^^}_COPIES=0" "${tool^^}_PULL=never" docker compose -p "$id" -f "$one_file/compose.yaml" up -d --wait

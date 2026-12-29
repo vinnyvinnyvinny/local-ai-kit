@@ -142,13 +142,14 @@ Say what you have stored and how you chose the ids and labels. Without that, a l
 | `400` | Fix the request. The message says what is wrong |
 | `401` | A key is needed. See below |
 | `403` with `read_only_key` | Your key can only read. Don't look for another one: ask the person |
+| `403` with `collection_not_allowed` | Your key doesn't cover that collection. `GET /access` says which it does. Ask the person if you need another |
 | Any other `403` | You used a host name it doesn't know. Use `localhost`, or an IP address |
 | `404` with `unknown_collection` | Nothing has been stored under that name yet. Check the spelling |
 | `503` | The model is still downloading. Wait, then try again |
 | Connection refused | It isn't running, or you are in a container. See [step 2](#2-see-what-is-already-there) |
 | No answer for a long time | Most tools do one thing at a time. Allow several minutes for long audio or documents |
 
-**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`, or [the tool's own](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/settings.md), such as `GRAPH_API_KEY`. If there is only a `LOCAL_AI_READ_API_KEY`, use that, but nobody can make changes then. Ask the person before you read it, and don't show it, or write it in files that are shared:
+**If there is an API key,** every request except `/health` needs it. It is `LOCAL_AI_API_KEY` in the kit's `.env`, or [the tool's own](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/settings.md), such as `GRAPH_API_KEY`. If there is only a `LOCAL_AI_READ_API_KEY`, use that, but nobody can make changes then. In local-search and local-graph, you may have been given a key of your own, which only opens some collections: use that one, not a main key. Ask the person before you read it, and don't show it, or write it in files that are shared:
 
 <!-- not run by the test -->
 ```bash
@@ -186,7 +187,7 @@ Everything on these pages applies to the app's code too. If the app runs in Dock
 ```yaml
 # example-compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.15.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.16.0:search
 
 services:
   app:
