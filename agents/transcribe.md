@@ -117,4 +117,4 @@ With `?diarize=true`, the answer then has `segments`, each with `speaker`, `star
 | `500` | `transcription_failed` | `detail` says why. Often it ran out of memory |
 | `503` | `diarization_not_ready` | See [Who said what](#who-said-what) |
 
-[More about it](https://raw.githubusercontent.com/vinnyvinnyvinny/local-transcribe/v3.4.0/README.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9876/v1`.
+[More about it](https://raw.githubusercontent.com/vinnyvinnyvinny/local-transcribe/v3.5.0/README.md), including using it with OpenAI's libraries: set their base URL to `http://localhost:9876/v1`.

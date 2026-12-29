@@ -8,7 +8,7 @@ include:
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.8.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}
@@ -27,6 +27,9 @@ services:
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
       - API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${SEARCH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # The shared keys work as well as this tool's own, unless its own are empty.
+      - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
+      - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
       # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.

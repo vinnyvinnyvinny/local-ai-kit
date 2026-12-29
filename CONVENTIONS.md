@@ -17,7 +17,7 @@ The five services are separate projects, but should feel like one. These are the
 | A request that says it is JSON, but is empty, isn't refused for that | ✓ |
 | Errors are `{ "error": "A message for people", "code": "a_fixed_name" }`. An app goes by `code`, so it never changes. The message can | ✓ |
 | Under `/v1`, errors have OpenAI's shape instead | ✓ |
-| `READ_API_KEY` is a key that can only read. Without `API_KEY`, every request needs it, and nobody can make changes. It is ignored if `API_KEY` is empty and `OWN_KEYS` is `main`: the kit sets that if someone turned off the tool's main key, and the read-only one is shared. Anything that would make a change: `403`, `read_only_key`. Only requests marked as reads are allowed, so a new one is refused until it is marked | ✓ |
+| `READ_API_KEY` is a key that can only read. Without `API_KEY`, every request needs it, and nobody can make changes. It is ignored if `API_KEY` is empty and `OWN_KEYS` is `main`: the kit sets that if someone turned off the tool's main key, and the read-only one is shared. Anything that would make a change: `403`, `read_only_key`. `SHARED_API_KEY` and `SHARED_READ_API_KEY` are the kit's shared keys: each works as well as the tool's own of the same kind, but not if that is empty. Only requests marked as reads are allowed, so a new one is refused until it is marked | ✓ |
 | `GET /access` says what the key that was sent allows: `read_only` or `read_write` | ✓ |
 | Names use `lower_case_with_underscores` | |
 

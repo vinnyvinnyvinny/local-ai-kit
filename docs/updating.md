@@ -30,6 +30,12 @@ docker compose -p local-ai-kit-demo down -v
 - Whoever has it can now also use local-embed, local-speak and local-transcribe, but not change them. To prevent that, set `EMBED_READ_API_KEY=`, `SPEAK_READ_API_KEY=` and `TRANSCRIBE_READ_API_KEY=`, with nothing after them.
 - If one of those three was open because no main key was set, it now needs this key, and is read-only. To keep it open, turn its main key off, as in `SPEAK_API_KEY=`.
 
+**From 0.14 or earlier, if a tool has a key of its own:** the shared keys now work in that tool too. Before, its own key replaced them.
+
+- `LOCAL_AI_API_KEY` can now make changes in a tool that has its own main key, and `LOCAL_AI_READ_API_KEY` can read in one that has its own read-only key.
+- If an app shouldn't have that, give it only the keys of the tools it needs, and then change the shared key it has now.
+- Keys that you left empty, such as `SPEAK_API_KEY=`, work as before.
+
 **To run the kit from `compose.yaml` alone,** you need 0.9 or later.
 
 **To run the document reader with one setting,** you need 0.8 or later.
