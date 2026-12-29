@@ -27,6 +27,8 @@ docker compose -p local-ai-kit-demo down -v
 
 **To use [keys for some collections](settings.md#keys-for-some-collections),** you need 0.16 or later. Earlier versions ignore them, so if there is no other key, everything stays open.
 
+**From 0.16, if you use keys for some collections:** `LOCAL_AI_APP_KEYS` is now called `LOCAL_AI_COLLECTION_KEYS`. The old name still works, so you don't have to change anything. If something else reads your `.env`, teach it the new name before you use [the helper](settings.md#keys-for-some-collections), which changes it. Going back to 0.16 means going back to the old name too, and to lines without `graph/` or `search/`: it ignores the new name.
+
 **From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
 
 - Whoever has it can now also use local-embed, local-speak and local-transcribe, but not change them. To prevent that, set `EMBED_READ_API_KEY=`, `SPEAK_READ_API_KEY=` and `TRANSCRIBE_READ_API_KEY=`, with nothing after them.

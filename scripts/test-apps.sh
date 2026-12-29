@@ -30,7 +30,7 @@ chmod 640 "$work/.env"
 owner=$(stat -c '%u:%g %a' "$work/.env")
 kit up -d --wait local-graph local-search
 expect 'open at first' "$(store 19875 recipes '') $(store 19878 private '')" '200 202'
-said=$(helper 1 recipes recipes shared yes yes 5)
+said=$(helper 1 recipes yes recipes shared yes yes 5)
 has "$said" 'Collections there are now: private, recipes'
 has "$said" 'needed no key'
 has "$said" 'recipes can read and change recipes; can only read shared.'
@@ -43,7 +43,7 @@ has "$said" "$main"
 has "$said" "$(key_of recipes)"
 
 echo "== It adds apps that share collections"
-helper 1 work 'work-*' '' yes 1 assistant '' 'recipes, work-notes' yes 5 >/dev/null
+helper 1 work yes 'work-*' '' yes 1 assistant yes '' 'recipes, work-notes' yes 5 >/dev/null
 kit up -d --wait local-graph local-search
 recipes=$(key_of recipes) work_key=$(key_of work) assistant=$(key_of assistant)
 for port in 19875 19878; do
@@ -59,7 +59,7 @@ for port in 19875 19878; do
 done
 
 echo "== It changes what an app can use, replaces its key, and removes it"
-helper 2 assistant '' recipes yes 5 >/dev/null
+helper 2 assistant yes '' recipes yes 5 >/dev/null
 expect 'the same key' "$(key_of assistant)" "$assistant"
 helper 3 recipes yes 5 >/dev/null
 fresh=$(key_of recipes 2)
@@ -70,31 +70,49 @@ helper 3 recipes yes 4 work yes 5 >/dev/null
 kit up -d --wait local-graph
 expect 'only the new key' "$(status 19875 collections/recipes "$recipes") $(status 19875 collections/recipes "$fresh") $(status 19875 collections "$work_key")" '401 200 401'
 
+echo "== An app can have different access in each tool, and the old name of the list works"
+said=$(helper 1 mixed no '' recipes recipes '' yes 1 finder no '' '' '' recipes yes 5)
+has "$said" 'mixed can only read recipes in local-graph; can read and change recipes in local-search.'
+has "$said" "finder can't use local-graph; can only read recipes in local-search."
+mixed=$(key_of mixed) finder=$(key_of finder)
+sed -i 's/^LOCAL_AI_COLLECTION_KEYS=/LOCAL_AI_APP_KEYS=/' "$work/.env"
+kit up -d --wait local-graph local-search
+expect 'mixed' "$(store 19875 recipes "$mixed") $(status 19875 collections/recipes "$mixed") $(store 19878 recipes "$mixed")" '403 200 202'
+expect 'one tool only' "$(status 19875 collections/recipes "$finder") $(status 19878 collections/recipes "$finder")" '403 200'
+printf '%s\n' 'LOCAL_AI_COLLECTION_KEYS=' >>"$work/.env"
+if printf '5\n' | kit run --rm -T apps >"$work/said" 2>&1; then fail 'it accepted both names'; fi
+has "$(cat "$work/said")" 'has both LOCAL_AI_COLLECTION_KEYS and LOCAL_AI_APP_KEYS'
+kit up -d --wait local-graph
+expect 'an empty new name leaves the old one' "$(status 19875 collections/recipes "$mixed")" 200
+sed -i '$d' "$work/.env"
+
 echo "== It changes nothing when told not to, or stopped, or if the file isn't right"
 before=$(sha256sum <"$work/.env")
-helper 1 other notes '' no 5 >/dev/null
-helper 1 other notes >/dev/null
+helper 1 other yes notes '' no 5 >/dev/null
+helper 1 other yes notes >/dev/null
 has "$(helper 1 'two words' 'a/b' recipes '' 2 9 '' 4 '' 7 5)" "There's no such app"
-has "$(helper 1 other 'a/b' notes '*x' '' no 5)" "can't be a collection's name"
+has "$(helper 1 other yes 'a/b' notes '*x' '' no 5)" "can't be a collection's name"
 expect 'nothing changed' "$(sha256sum <"$work/.env")" "$before"
-settings "LOCAL_AI_APP_KEYS='" 'recipes hush-key' "'" >"$work/.env"
+settings "LOCAL_AI_COLLECTION_KEYS='" 'recipes hush-key' "'" >"$work/.env"
 # Compose still starts, as this is only wrong for the tools.
 if printf '5\n' | kit run --rm -T apps >"$work/said" 2>&1; then fail 'it accepted a line without collections'; fi
-has "$(cat "$work/said")" "Line 1 of LOCAL_AI_APP_KEYS in .env isn't right"
+has "$(cat "$work/said")" "Line 1 of LOCAL_AI_COLLECTION_KEYS in .env isn't right"
 [[ $(cat "$work/said") != *hush* ]] || fail 'it showed a key'
 
 echo "== It keeps comments, Windows line ends and other settings, and works without .env"
 settings 'LOCAL_AI_API_KEY=mine # really' "LOCAL_AI_APP_KEYS='" '# Kitchen' 'recipes k1 recipes:write' "'" SPEAK_VOICE=edwin | sed 's/$/\r/' >"$work/.env"
-said=$(helper 1 work '*' '' yes 5)
+said=$(helper 1 work yes '*' '' yes 5)
+has "$(cat "$work/.env")" "LOCAL_AI_COLLECTION_KEYS='"
+[[ $(cat "$work/.env") != *LOCAL_AI_APP_KEYS* ]] || fail 'the old name is still there'
 [[ $said != *'needed no key'* ]] || fail 'it offered a main key when there is one'
 expect 'no line without a Windows end' "$(grep -vc $'\r$' "$work/.env" || true)" 0
 has "$(tr -d '\r' <"$work/.env")" $'# Kitchen\nrecipes  k1  recipes:write\nwork  '
 has "$(tr -d '\r' <"$work/.env")" $':write\n\'\nSPEAK_VOICE=edwin'
 helper 4 1 yes 4 1 yes 5 >/dev/null
-[[ $(cat "$work/.env") != *LOCAL_AI_APP_KEYS* ]] || fail 'the empty list is still there'
+[[ $(cat "$work/.env") != *_KEYS=* ]] || fail 'the empty list is still there'
 rm "$work/.env"
 export LOCAL_AI_NETWORK="$id" GRAPH_PORT=19875 SEARCH_PORT=19878 EMBED_PORT=19877
-helper 1 recipes recipes '' yes yes 5 >/dev/null
+helper 1 recipes yes recipes '' yes yes 5 >/dev/null
 expect 'a new file is private' "$(stat -c %a "$work/.env")" 600
 expect 'it belongs to you' "$(stat -c %u "$work/.env")" "$(id -u)"
 kit config --quiet
