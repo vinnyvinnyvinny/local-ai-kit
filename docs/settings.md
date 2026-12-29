@@ -133,37 +133,41 @@ SPEAK_API_KEY=
 Here local-graph has its own key, local-speak needs none, and the other three use the shared one. The names are `EMBED_API_KEY`, `GRAPH_API_KEY`, `SEARCH_API_KEY`, `SPEAK_API_KEY` and `TRANSCRIBE_API_KEY`.
 
 - **Empty and left out are different.** `SPEAK_API_KEY=` turns the key off for local-speak. Without that line, it uses the shared key.
-- You don't need a shared key. With only `GRAPH_API_KEY`, the other tools are open.
+- You don't need a shared key. With only `GRAPH_API_KEY`, the other tools are open, unless there is [a read-only key](#a-read-only-key).
 - **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, anyone on your network can use a tool that has no key.** For local-graph and local-search, that includes deleting what is stored.
 - local-search and the demo send each tool the right key by themselves. Your app needs the key of each tool that it uses.
 - The document reader always uses `LOCAL_AI_API_KEY`.
 
 ### A read-only key
 
-local-graph and local-search store your data, so they can have a second key that can't add, change or delete anything. Give it to apps and AI agents that only look things up. Make another key, and put it next to the main one:
+A second key can use the tools, but not change anything. Give it to apps, AI agents and people that don't need more. Make another key, and put it next to the main one:
 
 ```text
 LOCAL_AI_API_KEY=main-key
 LOCAL_AI_READ_API_KEY=read-only-key
 ```
 
-- It can search, ask questions, list and export. Anything else answers `403`, with the code `read_only_key`.
-- **It can read everything that is stored.** It protects against damage, not against seeing things.
-- For one of its own, use `GRAPH_READ_API_KEY` or `SEARCH_READ_API_KEY`. Empty means none.
-- **It needs a main key.** local-graph and local-search don't start with only this one, because anyone could then make changes without a key. So if you turn off the main key for one of them, such as `GRAPH_API_KEY=`, turn this off there too: `GRAPH_READ_API_KEY=`.
+- **In local-graph and local-search,** it can search, ask questions, list and export, but not add, change or delete anything. It can read everything that is stored: it protects against damage, not against seeing things.
+- **In local-embed, local-speak and local-transcribe,** it can do everything except change their models or voices. local-transcribe only uses models that are already downloaded.
+- Anything else answers `403`, with the code `read_only_key`. The browser pages work with it, and hide what it can't do.
+- It must be different from the main key, or the tools don't start.
 
-**The other three tools** can have one too, for people and apps that should use a tool, but not change its models or voices. They don't use the shared one, so set each that you want:
+**A tool can have its own,** or none: `EMBED_READ_API_KEY`, `GRAPH_READ_API_KEY`, `SEARCH_READ_API_KEY`, `SPEAK_READ_API_KEY` and `TRANSCRIBE_READ_API_KEY`. Those you leave out use `LOCAL_AI_READ_API_KEY`, and empty means none.
 
-```text
-EMBED_READ_API_KEY=read-only-key
-SPEAK_READ_API_KEY=read-only-key
-TRANSCRIBE_READ_API_KEY=read-only-key
-```
+**Without a main key, a tool is read-only for everyone.** With only `LOCAL_AI_READ_API_KEY`, every request to any of the tools needs that key, and nobody can make changes. To store data, or choose models, set a main key too. The tools still download the models they start with.
 
-- They can be the same as `LOCAL_AI_READ_API_KEY`, so that one key works everywhere.
-- Each needs a main key as well: `LOCAL_AI_API_KEY`, or the tool's own. If the main key is turned off, as in `SPEAK_API_KEY=`, the tool doesn't start with only this one.
-- With this key, local-transcribe only uses models that are already downloaded.
-- The browser pages work with it, and hide what it can't do.
+What each tool does, depending on its own settings and the shared ones:
+
+| Main key | Read-only key | The tool |
+|---|---|---|
+| Set | Set | Needs a key. Only the main one can make changes |
+| Set | None | Needs the main key |
+| Left out | Set | Needs the read-only key. Nobody can make changes |
+| Left out | None | Is open to anyone who can connect |
+| Turned off, as in `SPEAK_API_KEY=` | Shared, or none | Is open to anyone who can connect |
+| Turned off, as in `SPEAK_API_KEY=` | Its own, such as `SPEAK_READ_API_KEY=a-key` | Needs the read-only key. Nobody can make changes |
+
+"Left out" means that there is no shared main key either.
 
 ## Apps in other Compose projects
 
