@@ -14,7 +14,7 @@ export COMPOSE_PROFILES=documents
 work=$(mktemp -d)
 kit() { LOCAL_AI_NETWORK="$kit_id" docker compose -p "$kit_id" -f compose.yaml "$@"; }
 app() { docker compose -p "$kit_id-app" -f "$work/README/compose.yaml" "$@"; }
-trap 'code=$?; [ $code = 0 ] || kit logs --tail 20; [ ! -f "$work/README/compose.yaml" ] || app down -v -t 5; kit down -v -t 5; rm -rf "$work"; exit $code' EXIT
+trap 'code=$?; kill "${model:-}" 2>/dev/null || true; [ $code = 0 ] || kit logs --tail 20; [ ! -f "$work/README/compose.yaml" ] || app down -v -t 5; kit down -v -t 5; rm -rf "$work"; exit $code' EXIT
 
 kit up -d
 # Python runs in a container, so that nothing needs installing here.
@@ -42,6 +42,11 @@ for _ in $(seq 100); do
   sleep 3
 done
 
+# The guides that need a language model get a pretend one.
+export LLM_URL=http://localhost:19871/v1
+node scripts/pretend-model.mjs 19871 &
+model=$!
+
 for guide in docs/*.md agents/*.md; do
   name=$(basename "$guide" .md)
   [[ $guide != agents/* ]] || name="agents-$name"
@@ -60,6 +65,11 @@ check README '^Bins go out on Tuesday evening'
 check search 'visitors: Visitors sign in at reception'
 check search '"id":"leave"'
 check graph '^- Dishwasher X200'
+check language-model '^It was last serviced in March'
+check language-model '^It was given: boiler'
+check links-from-text '^note-1: left out P9 pump > supplied by > Zenith'
+check links-from-text '^note-2: q1 filter > supplied by > acme'
+check links-from-text '"id":"x200 dishwasher"'
 check speak 'Saved booking.mp3'
 check embed '^Bins go out on Tuesday evening'
 check embed '^768'
@@ -71,6 +81,8 @@ check agents-README '^ready'
 check agents-embed '^0.*Bins go out on Tuesday evening'
 check agents-documents '^CHECK: No text on page 5'
 check agents-documents '"id":"lease.pdf#3"'
+check agents-documents '^Removed 0 old pages'
+check agents-documents '^Removed 4 old pages'
 grep -q '450 pounds' "$work/agents-documents/lease.txt"
 grep -qi thursday "$work/agents-transcribe/meeting.srt"
 [ "$(wc -c <"$work/agents-speak/report.mp3")" -gt 1000 ]

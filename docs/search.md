@@ -120,7 +120,7 @@ Notes:
 Question: How do I book a holiday?
 ```
 
-Including the ids lets the model say where its answer came from.
+Including the ids lets the model say where its answer came from. [Connecting a language model](language-model.md) has the code, and how to get better answers.
 
 ## Keep it up to date
 

@@ -12,7 +12,25 @@
 
 There is also an optional [document reader](pdf/README.md), which gets the text out of PDFs and Word files.
 
+**You bring the language model.** None of the tools writes answers. For that, your app uses a model of your choice, on your computer or online: [how to connect one](docs/language-model.md). If it is an online one, whatever your app sends it does leave your computer.
+
 Your data stays on your computer, there is no charge for each request, and once the models are downloaded, it all works offline.
+
+## Why use this
+
+You're building an app, and one part of it needs AI. The kit gives you that part ready to use, so you can work on what makes your app different:
+
+| You're building | You'd have to | With the kit |
+|---|---|---|
+| **A notes app** that finds things however people word them | Split the text, make embeddings, run a vector database, add word search, and redo it all when text changes | Send the text, then the question. It handles the rest |
+| **A chatbot** that answers from your company's documents | Read PDFs and scans, notice pages that didn't work, and find the right passages for the model | The document reader and local-search do this. You add the model and the chat |
+| **A stock system** that must list *every* machine a supplier affects | Run a graph database, write the queries, and work out if the list is complete | Send the links, and ask. Every answer says if it's complete, and shows why each item is there |
+| **A meeting recorder** | Convert audio formats, cut up long recordings, run a speech model, and make subtitles | Send the file. You get text, times or subtitles |
+| **An assistant** that talks | Run a speech model, and pick voices and audio formats | Send the text. You get the sound |
+
+You also get API keys, limits on which stored data each app can open, backups of it, and a page to try each tool. They all install together, and work the same on Intel, AMD and ARM.
+
+**It may not suit you** if you only need one of these and already use an online service for it, if you can't use Docker, or if you need live transcription while someone is speaking: local-transcribe takes finished recordings.
 
 [![The demo page: sample notes and links are loaded, then a question about a supplier is asked aloud, turned into text, looked up in the notes and links, answered in writing, and read aloud](demo/demo.gif)](#try-it)
 
@@ -46,12 +64,12 @@ Each tool also has a page of its own: [local-search](http://localhost:9878), [lo
 
 - **[Getting started](docs/README.md)** goes from a first request to a working app, and shows how to include the tools in your app, so that they start and stop with it.
 - **The guide for each tool,** in the table above, has code to copy.
+- **[Connecting a language model](docs/language-model.md)** answers questions from your own text.
+- **[Getting links from text](docs/links-from-text.md)** fills local-graph from notes and documents.
 - **[Settings](docs/settings.md):** turning tools off, API keys, and letting other devices connect.
 - **[Updating](docs/updating.md),** and what won't change from version 1.0.0 on.
 
 local-embed, local-speak and local-transcribe also accept the same requests as OpenAI's API, so its libraries work with them.
-
-**You bring the language model.** None of the tools writes answers. For that, your app uses a model of your choice. If it is an online one, whatever your app sends it does leave your computer.
 
 ## Set it up with an AI agent
 

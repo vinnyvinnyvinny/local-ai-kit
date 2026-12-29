@@ -74,6 +74,24 @@ echo "$output"
 grep -q 'broken.pdf: NOT READ' <<<"$output"
 grep -q 'sample.pdf, page 3:' <<<"$output"
 
+echo "== Run again, it removes the pages a file no longer has, and files that are gone, but keeps what it can't read"
+stored() { example exec -T local-search node -e '
+  fetch("http://localhost:9878/collections/files/documents/list", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer test-key" }, body: "{}" })
+    .then(async (r) => console.log((await r.json()).documents.map(({ id }) => id).join(" ")));'; }
+read_all() { example run --rm -v "$files:/files:ro" app; }
+[ "$(stored)" = "cut-short.pdf#1 cut-short.pdf#2 cut-short.pdf#3 cut-short.pdf#4 sample.docx sample.pdf#1 sample.pdf#2 sample.pdf#3 sample.pdf#4" ] || { stored; exit 1; }
+# The same PDF with only its first two pages. The spaces keep everything after them in its place.
+LC_ALL=C sed -i 's|/Count 5 /Kids \[5 0 R 8 0 R 11 0 R 14 0 R 17 0 R\]|/Count 2 /Kids [5 0 R 8 0 R                     ]|' "$files/sample.pdf"
+echo 'not a PDF' >"$files/cut-short.pdf"
+rm "$files/sample.docx"
+output=$(read_all)
+grep -q 'sample.docx: no longer in the folder' <<<"$output"
+[ "$(stored)" = "cut-short.pdf#1 cut-short.pdf#2 cut-short.pdf#3 cut-short.pdf#4 sample.pdf#1 sample.pdf#2" ] || { echo "$output"; stored; exit 1; }
+rm "$files"/*.pdf
+read_all
+[ "$(stored | wc -w)" = 6 ]
+cp pdf/test/sample.pdf pdf/test/sample.docx "$files"
+
 echo "== The kit leaves Xberg out unless it's asked for"
 example down -v -t 5
 [ "$(kit config --services | grep -c xberg)" = 0 ]
