@@ -66,10 +66,10 @@ for address in "$EMBED_PORT/models" "$GRAPH_PORT/collections" "$SEARCH_PORT/coll
   curl -fsS "http://localhost:$address" -H 'authorization: Bearer test-key' >/dev/null
 done
 
-echo "== On their own: a tool can have its own key, or none"
+echo "== On their own: a tool can have its own key beside the shared one, or none"
 LOCAL_AI_API_KEY=test-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= alone up -d --wait
 status() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$1" ${2:+-H "authorization: Bearer $2"}; }
-[ "$(status "$GRAPH_PORT/collections" graph-key) $(status "$GRAPH_PORT/collections" test-key) $(status "$GRAPH_PORT/collections")" = "200 401 401" ]
+[ "$(status "$GRAPH_PORT/collections" graph-key) $(status "$GRAPH_PORT/collections" test-key) $(status "$GRAPH_PORT/collections")" = "200 200 401" ]
 [ "$(status "$SPEAK_PORT/models")" = 200 ]
 for address in "$EMBED_PORT/models" "$SEARCH_PORT/collections" "$TRANSCRIBE_PORT/models"; do
   [ "$(status "$address" test-key) $(status "$address" graph-key) $(status "$address")" = "200 401 401" ]
@@ -94,6 +94,15 @@ for tool in speak graph; do allows $tool read_write read_write read_write; done
 allows transcribe invalid_api_key read_only invalid_api_key
 allows embed invalid_api_key invalid_api_key read_write
 allows search invalid_api_key read_only read_write
+
+echo "== On their own: a tool's own keys only work there, and the shared ones work everywhere"
+LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key GRAPH_API_KEY=graph-key GRAPH_READ_API_KEY=graph-read-key alone up -d --wait
+for tool in embed graph search speak transcribe; do allows $tool invalid_api_key read_only read_write; done
+[ "$(access graph graph-key) $(access graph graph-read-key)" = "read_write read_only" ]
+for tool in embed search speak transcribe; do [ "$(access $tool graph-key) $(access $tool graph-read-key)" = "invalid_api_key invalid_api_key" ]; done
+# Even without a shared main key, a tool's own opens it.
+LOCAL_AI_READ_API_KEY=read-key GRAPH_API_KEY=graph-key alone up -d --wait
+[ "$(access graph graph-key) $(access graph read-key) $(access speak read-key) $(access speak graph-key)" = "read_write read_only read_only invalid_api_key" ]
 
 echo "== On their own: any of them can be turned off while running, and on again"
 for tool in embed graph search speak transcribe; do

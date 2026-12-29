@@ -114,29 +114,11 @@ Authorization: Bearer YOUR_KEY
 
 - OpenAI's libraries send it this way if you give it to them as their API key. The browser pages ask for it.
 - To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](../example/compose.yaml) does.
-- Whoever has this key can use every service, and read, change and delete all that is stored. To limit that, [give a tool its own key](#a-key-for-each-tool), or give apps [a key that can only read](#a-read-only-key).
+- Whoever has this key can use every service, and read, change and delete all that is stored. To limit an app, give it [a key that can only read](#a-read-only-key), or [one that opens a single tool](#a-key-for-each-tool).
 - **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
 - If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
 
 [Let other devices connect](README.md#let-other-devices-connect) has the steps.
-
-### A key for each tool
-
-Any tool can have its own key, or none. Those you leave out use `LOCAL_AI_API_KEY`:
-
-```text
-LOCAL_AI_API_KEY=shared-key
-GRAPH_API_KEY=only-for-local-graph
-SPEAK_API_KEY=
-```
-
-Here local-graph has its own key, local-speak needs none, and the other three use the shared one. The names are `EMBED_API_KEY`, `GRAPH_API_KEY`, `SEARCH_API_KEY`, `SPEAK_API_KEY` and `TRANSCRIBE_API_KEY`.
-
-- **Empty and left out are different.** `SPEAK_API_KEY=` turns the key off for local-speak. Without that line, it uses the shared key.
-- You don't need a shared key. With only `GRAPH_API_KEY`, the other tools are open, unless there is [a read-only key](#a-read-only-key).
-- **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, anyone on your network can use a tool that has no key.** For local-graph and local-search, that includes deleting what is stored.
-- local-search and the demo send each tool the right key by themselves. Your app needs the key of each tool that it uses.
-- The document reader always uses `LOCAL_AI_API_KEY`.
 
 ### A read-only key
 
@@ -150,24 +132,39 @@ LOCAL_AI_READ_API_KEY=read-only-key
 - **In local-graph and local-search,** it can search, ask questions, list and export, but not add, change or delete anything. It can read everything that is stored: it protects against damage, not against seeing things.
 - **In local-embed, local-speak and local-transcribe,** it can do everything except change their models or voices. local-transcribe only uses models that are already downloaded.
 - Anything else answers `403`, with the code `read_only_key`. The browser pages work with it, and hide what it can't do.
-- It must be different from the main key, or the tools don't start.
+- It must be different from every main key, or the tools don't start.
+- **Without a main key, nobody can make changes.** Every request then needs the read-only key. To store data, or choose models, set a main key too. The tools still download the models they start with.
 
-**A tool can have its own,** or none: `EMBED_READ_API_KEY`, `GRAPH_READ_API_KEY`, `SEARCH_READ_API_KEY`, `SPEAK_READ_API_KEY` and `TRANSCRIBE_READ_API_KEY`. Those you leave out use `LOCAL_AI_READ_API_KEY`, and empty means none.
+### A key for each tool
 
-**Without a main key, a tool is read-only for everyone.** With only `LOCAL_AI_READ_API_KEY`, every request to any of the tools needs that key, and nobody can make changes. To store data, or choose models, set a main key too. The tools still download the models they start with.
+The two keys above open all five tools. To let an app use only some of them, give it a key that opens just one tool:
 
-What each tool does, depending on its own settings and the shared ones:
+```text
+LOCAL_AI_API_KEY=main-key
+LOCAL_AI_READ_API_KEY=read-only-key
+GRAPH_API_KEY=change-only-local-graph
+GRAPH_READ_API_KEY=read-only-local-graph
+```
 
-| Main key | Read-only key | The tool |
-|---|---|---|
-| Set | Set | Needs a key. Only the main one can make changes |
-| Set | None | Needs the main key |
-| Left out | Set | Needs the read-only key. Nobody can make changes |
-| Left out | None | Is open to anyone who can connect |
-| Turned off, as in `SPEAK_API_KEY=` | Shared, or none | Is open to anyone who can connect |
-| Turned off, as in `SPEAK_API_KEY=` | Its own, such as `SPEAK_READ_API_KEY=a-key` | Needs the read-only key. Nobody can make changes |
+| Key | What it opens |
+|---|---|
+| `LOCAL_AI_API_KEY` | Everything, in all five tools |
+| `LOCAL_AI_READ_API_KEY` | All five tools, without making changes |
+| A tool's own, such as `GRAPH_API_KEY` | Everything, in that tool alone |
+| A tool's own read-only one, such as `GRAPH_READ_API_KEY` | That tool alone, without making changes |
 
-"Left out" means that there is no shared main key either.
+The names start with `EMBED_`, `GRAPH_`, `SEARCH_`, `SPEAK_` and `TRANSCRIBE_`. Two tools can have the same key, for an app that uses both.
+
+- **The shared keys open every tool, even one that has its own.** So to limit an app, give it only the keys of the tools it needs.
+- local-search and the demo send each tool the right key by themselves.
+- The document reader always uses `LOCAL_AI_API_KEY`.
+
+**Empty and left out are different.** Leave a tool's own key out, and only the shared ones open it. Empty turns that kind of key off for the tool, including the shared one:
+
+- **`SPEAK_API_KEY=` leaves local-speak open,** and it needs no key. If it has a `SPEAK_READ_API_KEY` of its own, it is read-only instead.
+- **`GRAPH_READ_API_KEY=` means no read-only key works in local-graph.** Only a main key does.
+
+A tool with no key at all is open to anyone who can connect. **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, that is anyone on your network.** For local-graph and local-search, it includes deleting what is stored. If you set `GRAPH_API_KEY` but no shared key, that is so for the other four tools.
 
 ## Apps in other Compose projects
 
