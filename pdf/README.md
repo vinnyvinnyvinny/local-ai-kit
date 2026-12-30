@@ -78,8 +78,8 @@ services:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:pdf
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
 ```
 
 ## Share it between apps
@@ -166,7 +166,7 @@ On a 450-page report from 1986, the second reading found about 5% more real word
 | **Paragraph** | `paragraphs()` in [xberg.mjs](xberg.mjs). It leaves out tables | Mostly. A paragraph that runs onto the next page comes back as two. **Xberg sometimes takes a few short lines in a scan for a table,** and those are then left out too. Pages keep them |
 | **Section** | Group by the headings in `result.document` | No. In one long PDF it found 504 of 734 numbered headings, and in one Word file it took nearly every paragraph for a heading |
 
-The example stores one document for each page. local-search then splits anything longer than 1,000 characters itself, so you rarely need smaller pieces. To change that, see [its chunk settings](https://github.com/vinnyvinnyvinny/local-search/blob/v0.10.0/API.md#put-collectionsname).
+The example stores one document for each page. local-search then splits anything longer than 1,000 characters itself, so you rarely need smaller pieces. To change that, see [its chunk settings](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md#put-collectionsname).
 
 **When files change,** run the example again. It reads every file afresh, then removes:
 

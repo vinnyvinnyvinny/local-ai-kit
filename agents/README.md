@@ -43,7 +43,7 @@ docker compose ls -a
 - **The kit is installed, but not this tool:** `docker compose ls -a` shows the folder with the kit's `compose.yaml`. Use that folder in step 4, and don't download the file again.
 - **`docker` isn't found, or you run in a container yourself:** see [If you run in a container](#if-you-run-in-a-container).
 
-These pages describe local-embed 1.7, local-graph 0.7, local-search 0.10, local-speak 1.9 and local-transcribe 3.5. `/health` gives the `version`. If it is older, most requests still work, but answers can differ. Tell the person, and let them decide whether to update.
+These pages describe local-embed 1.7, local-graph 0.8, local-search 0.11, local-speak 1.9 and local-transcribe 3.5. `/health` gives the `version`. If it is older, most requests still work, but answers can differ. Tell the person, and let them decide whether to update.
 
 ## 3. Ask before you change anything
 
@@ -187,7 +187,7 @@ Everything on these pages applies to the app's code too. If the app runs in Dock
 ```yaml
 # example-compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
 
 services:
   app:

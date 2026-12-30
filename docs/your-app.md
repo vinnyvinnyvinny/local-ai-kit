@@ -11,11 +11,11 @@ Save this next to your app's code, and take out what you don't need:
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search # Brings local-embed with it.
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:graph
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:transcribe
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:speak
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search # Brings local-embed with it.
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:graph
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:speak
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:pdf
 
 services:
   app:

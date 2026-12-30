@@ -71,7 +71,7 @@ curl http://localhost:9878/collections/handbook/search -H 'Content-Type: applica
 
 In the answer:
 
-- `results` has the best matches first. `chunk` is the part of the document that matched.
+- `results` has the best matches first. `chunk` is the part of the document that matched, and `headings` are the ones above it, if there are any.
 - `complete` is `true` if this is every match. If it's `false`, `stopped_by` says why:
     - `limit`: there are more than you asked for. That's normal if you only want the best few.
     - `waiting`: some text can't be searched yet. Ask again soon.
@@ -147,11 +147,11 @@ curl -f 'http://localhost:9878/collections/handbook/import?mode=replace' \
 
 ## Good to know
 
-- **Long documents are split for you,** into parts of about 1,000 characters. **Each document appears once in the results, with its best part.** So store a long text, such as a book or an hour's meeting, as several documents: one for each page or section, with a label to say where it came from.
+- **Long documents are split for you,** at their Markdown headings if they have any, and into parts of up to about 1,000 characters. Each part keeps the headings above it, which count when searching, and come back as `headings`. For a collection made before kit 0.18, [turn that on](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md#put-collectionsname). **Each document appears once in the results, with its best part.** So store a long text, such as a book or an hour's meeting, as several documents: one for each page or section, with a label to say where it came from.
 - **Is this already stored?** `POST /collections/NAME/check` finds text that says nearly the same thing.
 - **Filters and collections don't keep people apart.** Anyone who can reach the service can read everything in it, so check who may see what in your app.
 - **PDFs and Word files** need to be [turned into text](../pdf/README.md) first.
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-search/blob/v0.10.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-search#settings) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-search#settings) · [When something goes wrong](README.md#when-something-goes-wrong)

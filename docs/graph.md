@@ -168,4 +168,4 @@ curl -f 'http://localhost:9875/collections/shop/import?mode=replace' \
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/v0.7.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/v0.8.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)

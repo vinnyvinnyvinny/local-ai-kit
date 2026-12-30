@@ -3,7 +3,7 @@
 services:
   apps:
     # local-graph's image, because it has Node in it, and most people have it already.
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
     entrypoint: ["node", "/apps/manage.mjs"]
     # .env can belong to anyone. It keeps its owner.
     user: "0:0"

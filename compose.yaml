@@ -50,7 +50,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-graph
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}
@@ -87,7 +87,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-search
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.10.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.11.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}
@@ -346,7 +346,7 @@ services:
   apps:
     profiles: [apps]
     # local-graph's image, because it has Node in it, and most people have it already.
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
     entrypoint: ["node", "/apps/manage.mjs"]
     # .env can belong to anyone. It keeps its owner.
     user: "0:0"
