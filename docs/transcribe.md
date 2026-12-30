@@ -21,6 +21,8 @@ curl http://localhost:9876/health
 
 To try it without code, open [localhost:9876](http://localhost:9876), and drop in a recording or use your microphone.
 
+**If you set [an API key](settings.md#api-key),** send it with every request but `/health`: add `-H 'Authorization: Bearer YOUR_KEY'` to `curl`, or an `authorization` header in code. The samples here leave it out.
+
 ## Transcribe a recording
 
 Use any common audio file, such as MP3, WAV or M4A, up to 500 MB. If you don't have one, make one with [local-speak](speak.md):
@@ -130,7 +132,7 @@ Then add `?diarize=true`. If you know how many people speak, add `&num_speakers=
 
 ## Good to know
 
-- **Long recordings take minutes,** and it handles them in turn. Many libraries give up sooner, so raise their timeout, or use `?stream=true`.
+- **Long recordings take minutes,** and it handles them in turn. Many libraries give up sooner, and `fetch` in Node always does after five minutes. Raise the timeout, use `?stream=true`, or send it as [the example app](voice-notes.md) does.
 - **The model is unloaded after each request** to save memory. If you send many, set `TRANSCRIBE_MODEL_TTL=300` in `.env` to keep it for five minutes.
 - **It needs up to 2.5 GB of memory** with the default model, and about 2 GB more to tell speakers apart.
 - **To search recordings,** store the transcripts in [local-search](search.md).

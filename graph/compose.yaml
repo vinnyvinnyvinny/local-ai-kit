@@ -3,7 +3,7 @@
 services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}
@@ -20,9 +20,13 @@ services:
       # The shared keys work as well as this tool's own, unless its own are empty.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Apps' keys, which only open some collections. The names with APP_KEYS are from before 0.17.
-      - COLLECTION_KEYS=${GRAPH_COLLECTION_KEYS-${GRAPH_APP_KEYS-${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}}}
-      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}
+      # Apps' keys, which only open some collections.
+      - COLLECTION_KEYS=${GRAPH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
+      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
+      # Their old names, so that a list isn't ignored by mistake, which could leave the service open. The
+      # next version of the tool won't start with them.
+      - APP_KEYS=${GRAPH_APP_KEYS:-}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:-}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${GRAPH_API_KEY+main}${GRAPH_READ_API_KEY:+,read}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}

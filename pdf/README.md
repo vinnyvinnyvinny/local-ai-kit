@@ -6,28 +6,35 @@ local-search takes plain text. To ask questions about PDFs or Word files (`.docx
 
 ## Try it in your browser
 
-From the local-ai-kit folder:
+In the folder with [the kit's](../README.md#install) `compose.yaml`:
 
 ```bash
-docker compose -f pdf/page/compose.yaml up -d
+docker compose up -d xberg-page
 ```
 
 Then open [http://localhost:9873](http://localhost:9873), and choose a PDF or Word file. The page shows the text by page or paragraph, which pages to check, and what was sent to Xberg. Only this computer can open it, and it keeps nothing.
 
-The first time, it downloads Xberg (228 MB) and a small model that finds sideways pages (6.8 MB). To remove it:
+The first time, it downloads Xberg (228 MB) and a small model that finds sideways pages (6.8 MB). To turn it off, and delete that model:
 
 ```bash
-docker compose -f pdf/page/compose.yaml down -v
+docker compose rm -sf xberg xberg-model xberg-page
+docker volume rm local-ai-kit_xberg-models
 ```
 
 **What does the work:** Xberg opens the files, and finds the text, tables and pages. [Tesseract](https://github.com/tesseract-ocr/tesseract), which comes with it, reads scans. The model for sideways pages is from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR). local-ai-kit adds the settings, a second reading of scans, and the checks for missing text, all in [xberg.mjs](xberg.mjs).
 
 ## Try it with local-search
 
+This needs a copy of the kit's repository:
+
+```bash
+git clone https://github.com/vinnyvinnyvinny/local-ai-kit.git
+cd local-ai-kit/pdf/example
+```
+
 Put some PDFs or Word files in [example/files](example/files), then:
 
 ```bash
-cd pdf/example
 docker compose run --rm app node /app/read.mjs "How much notice do I have to give?"
 ```
 
@@ -71,8 +78,8 @@ services:
 
 ```yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:pdf
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
 ```
 
 ## Share it between apps
@@ -159,7 +166,7 @@ On a 450-page report from 1986, the second reading found about 5% more real word
 | **Paragraph** | `paragraphs()` in [xberg.mjs](xberg.mjs). It leaves out tables | Mostly. A paragraph that runs onto the next page comes back as two. **Xberg sometimes takes a few short lines in a scan for a table,** and those are then left out too. Pages keep them |
 | **Section** | Group by the headings in `result.document` | No. In one long PDF it found 504 of 734 numbered headings, and in one Word file it took nearly every paragraph for a heading |
 
-The example stores one document for each page. local-search then splits anything longer than 1,000 characters itself, so you rarely need smaller pieces. To change that, see [its chunk settings](https://github.com/vinnyvinnyvinny/local-search/blob/main/API.md#put-collectionsname).
+The example stores one document for each page. local-search then splits anything longer than 1,000 characters itself, so you rarely need smaller pieces. To change that, see [its chunk settings](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md#put-collectionsname).
 
 **When files change,** run the example again. It reads every file afresh, then removes:
 

@@ -10,8 +10,9 @@ The tools have repositories of their own. [CONVENTIONS.md](CONVENTIONS.md) has t
 
 ## Releases
 
-1. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them.
-2. Publish a release on GitHub, with a tag such as `v0.14.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
+1. If a tool's version changed, update its version in `agents/README.md`, after checking that its page there is still right, and in the links to its `API.md`. `scripts/test-docs.sh` finds any you miss.
+2. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them.
+3. Publish a release on GitHub, with a tag such as `v0.14.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
 
 ## Tests
 
@@ -25,4 +26,5 @@ Each uses containers and storage of its own, which it removes afterwards, and po
 | `scripts/test-demo.sh` | The demo | 2.5 GB of models |
 | `scripts/test-pdf.sh` | [Reading PDFs and Word files](pdf/README.md) | 375 MB, plus local-search and local-embed |
 | `scripts/test-consistency.sh` | That the tools follow [the rules they share](CONVENTIONS.md) | 138 MB of models |
+| `scripts/test-links.mjs` | [The code that finds links](docs/links-from-text.md), in JavaScript and Python. It uses no containers | None |
 | `scripts/test-upgrade.sh` | That what you stored with the last release is still there in this one | 200 MB of models |

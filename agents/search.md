@@ -81,7 +81,7 @@ JSON
   "complete": false,
   "stopped_by": "limit",
   "results": [
-    { "id": "decision-database", "chunk": "We chose Postgres over MySQL because the reporting team already uses it.", "score": 0.7634, "words": 0.0606, "labels": { "kind": "decision", "date": "2026-12-01" } }
+    { "id": "decision-database", "headings": [], "chunk": "We chose Postgres over MySQL because the reporting team already uses it.", "score": 0.7634, "words": 0.0606, "labels": { "kind": "decision", "date": "2026-12-01" } }
   ]
 }
 ```
@@ -98,7 +98,7 @@ Everything but `query` is optional:
 
 **Reading the answer:**
 
-- `chunk` is the part of the document that fits best, up to about 1,000 characters. There is no request to fetch a whole document. If you will need it, keep the original, and use its path or address as the id.
+- `chunk` is the part of the document that fits best, up to about 1,000 characters. `headings` are the Markdown headings above it, outermost first. To read the whole document, use `GET /collections/NAME/documents/ID`, with any special characters in the id encoded. A document appears only once in the results, so store a long text as several, such as one for each section.
 - **There is always a best match, even if nothing fits.** Read the text before you rely on it, and say so if it doesn't answer the question. `score` is how close the meaning is, but has no fixed scale.
 - `complete` is `true` only if you have every match. Otherwise `stopped_by` says why:
 
@@ -126,7 +126,7 @@ JSON
   "complete": false,
   "stopped_by": "limit",
   "matches": [
-    { "id": "decision-database", "chunk": "We chose Postgres over MySQL because the reporting team already uses it.", "exact": false, "score": 0.9452, "shared_words": 0.5714, "labels": { "kind": "decision", "date": "2026-12-01" } }
+    { "id": "decision-database", "headings": [], "chunk": "We chose Postgres over MySQL because the reporting team already uses it.", "exact": false, "score": 0.9452, "shared_words": 0.5714, "labels": { "kind": "decision", "date": "2026-12-01" } }
   ]
 }
 ```
@@ -169,4 +169,4 @@ To also get complete lists, such as everything that a person works on, add the l
 | `413` | `invalid_request` | Send fewer documents at a time |
 | `503` | `model_not_downloaded`, `embed_unavailable` | local-embed isn't ready. Documents you have already sent are safe |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-search/v0.10.0/API.md), including restoring a backup and changing how text is split.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-search/v0.11.0/API.md), including restoring a backup and changing how text is split.

@@ -70,21 +70,29 @@ helper 3 recipes yes 4 work yes 5 >/dev/null
 kit up -d --wait local-graph
 expect 'only the new key' "$(status 19875 collections/recipes "$recipes") $(status 19875 collections/recipes "$fresh") $(status 19875 collections "$work_key")" '401 200 401'
 
-echo "== An app can have different access in each tool, and the old name of the list works"
+echo "== An app can have different access in each tool, and the helper refuses the old names of the list"
 said=$(helper 1 mixed no '' recipes recipes '' yes 1 finder no '' '' '' recipes yes 5)
 has "$said" 'mixed can only read recipes in local-graph; can read and change recipes in local-search.'
 has "$said" "finder can't use local-graph; can only read recipes in local-search."
 mixed=$(key_of mixed) finder=$(key_of finder)
-sed -i 's/^LOCAL_AI_COLLECTION_KEYS=/LOCAL_AI_APP_KEYS=/' "$work/.env"
 kit up -d --wait local-graph local-search
 expect 'mixed' "$(store 19875 recipes "$mixed") $(status 19875 collections/recipes "$mixed") $(store 19878 recipes "$mixed")" '403 200 202'
 expect 'one tool only' "$(status 19875 collections/recipes "$finder") $(status 19878 collections/recipes "$finder")" '403 200'
-printf '%s\n' 'LOCAL_AI_COLLECTION_KEYS=' >>"$work/.env"
-if printf '5\n' | kit run --rm -T apps >"$work/said" 2>&1; then fail 'it accepted both names'; fi
-has "$(cat "$work/said")" 'has both LOCAL_AI_COLLECTION_KEYS and LOCAL_AI_APP_KEYS'
-kit up -d --wait local-graph
-expect 'an empty new name leaves the old one' "$(status 19875 collections/recipes "$mixed")" 200
-sed -i '$d' "$work/.env"
+for name in LOCAL_AI_APP_KEYS GRAPH_APP_KEYS SEARCH_APP_KEYS; do
+  cp "$work/.env" "$work/right"
+  sed -i "s/^LOCAL_AI_COLLECTION_KEYS=/$name=/" "$work/.env"
+  kit config -q
+  if printf '5\n' | kit run --rm -T apps >"$work/said" 2>&1; then fail "it accepted $name"; fi
+  has "$(cat "$work/said")" "$name is now called ${name/APP/COLLECTION}"
+  [[ $(cat "$work/said") != *"$mixed"* ]] || fail 'it showed a key'
+  mv "$work/right" "$work/.env"
+done
+# The tools must not be left open by one.
+sed -i 's/^LOCAL_AI_COLLECTION_KEYS=/LOCAL_AI_APP_KEYS=/' "$work/.env"
+kit up -d local-graph
+for _ in $(seq 30); do open=$(status 19875 collections '' || true); [ "$open" = 000 ] || break; sleep 1; done
+[ "$open" != 200 ] || fail 'the old name leaves local-graph open'
+sed -i 's/^LOCAL_AI_APP_KEYS=/LOCAL_AI_COLLECTION_KEYS=/' "$work/.env"
 
 echo "== It changes nothing when told not to, or stopped, or if the file isn't right"
 before=$(sha256sum <"$work/.env")
@@ -100,10 +108,9 @@ has "$(cat "$work/said")" "Line 1 of LOCAL_AI_COLLECTION_KEYS in .env isn't righ
 [[ $(cat "$work/said") != *hush* ]] || fail 'it showed a key'
 
 echo "== It keeps comments, Windows line ends and other settings, and works without .env"
-settings 'LOCAL_AI_API_KEY=mine # really' "LOCAL_AI_APP_KEYS='" '# Kitchen' 'recipes k1 recipes:write' "'" SPEAK_VOICE=edwin | sed 's/$/\r/' >"$work/.env"
+settings 'LOCAL_AI_API_KEY=mine # really' "LOCAL_AI_COLLECTION_KEYS='" '# Kitchen' 'recipes k1 recipes:write' "'" SPEAK_VOICE=edwin | sed 's/$/\r/' >"$work/.env"
 said=$(helper 1 work yes '*' '' yes 5)
 has "$(cat "$work/.env")" "LOCAL_AI_COLLECTION_KEYS='"
-[[ $(cat "$work/.env") != *LOCAL_AI_APP_KEYS* ]] || fail 'the old name is still there'
 [[ $said != *'needed no key'* ]] || fail 'it offered a main key when there is one'
 expect 'no line without a Windows end' "$(grep -vc $'\r$' "$work/.env" || true)" 0
 has "$(tr -d '\r' <"$work/.env")" $'# Kitchen\nrecipes  k1  recipes:write\nwork  '

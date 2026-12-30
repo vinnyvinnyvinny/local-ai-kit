@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const { LLM_API_KEY, LLM_MODEL, LLM_URL } = process.env;
+const { LLM_MODEL, LLM_URL } = process.env;
+// The kit's own key is only for the kit's own model.
+const LLM_API_KEY = process.env.LLM_API_KEY || (new URL(LLM_URL).host === 'llm:8080' ? process.env.KIT_LLM_API_KEY : '');
 const EMBED = 'http://local-embed:9877';
 const GRAPH = 'http://local-graph:9875';
 const SEARCH = 'http://local-search:9878';
@@ -192,7 +194,7 @@ async function answer({ question, audio, sayIt }, step, send, signal) {
   const request = {
     model: LLM_MODEL,
     messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
-    temperature: 0,
+    ...(LLM_URL.startsWith('http:') && { temperature: 0 }), // For steadier answers. Many online models refuse it.
     max_tokens: 200,
     stream: true,
   };

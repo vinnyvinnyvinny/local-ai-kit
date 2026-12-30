@@ -21,6 +21,8 @@ curl http://localhost:9879/health
 
 To try the voices without code, open [localhost:9879](http://localhost:9879).
 
+**If you set [an API key](settings.md#api-key),** send it with every request but `/health`: add `-H 'Authorization: Bearer YOUR_KEY'` to `curl`, or an `authorization` header in code. The samples here leave it out.
+
 ## Make some speech
 
 ```bash
@@ -114,4 +116,4 @@ curl -f http://localhost:9879/speak -H 'Content-Type: application/json' \
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-speak/blob/main/API.md) · [Models and languages](https://github.com/vinnyvinnyvinny/local-speak#models) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.9.0/API.md) · [Models and languages](https://github.com/vinnyvinnyvinny/local-speak#models) · [When something goes wrong](README.md#when-something-goes-wrong)

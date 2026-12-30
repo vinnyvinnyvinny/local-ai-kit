@@ -19,17 +19,17 @@ You are probably reading this because a person asked you to set up or use one of
 
 - **local-search or local-graph?** local-search finds the text that fits a question best. local-graph gives every item that matches, but only from links you have sent it. They work well together: with the same ids in both, you can find a document by its meaning, then ask what it is connected to.
 - **You don't need local-embed for searching.** local-search starts it and uses it by itself.
-- None of them writes answers or makes decisions. That is your job.
+- None of them writes answers or makes decisions. That is your job. If the person wants an app that does it without you, it needs a language model: theirs, or the kit's small sample one, for trying things out. See [its guide](https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/docs/language-model.md).
 
 ## 2. See what is already there
 
 ```bash
-for port in 9873 9875 9876 9877 9878 9879; do
+for port in 9873 9874 9875 9876 9877 9878 9879; do
   echo "$port: $(curl -s -m 5 "http://localhost:$port/health" || echo 'no answer')"
 done
 ```
 
-An answer with `"status":"ok"` means the tool is running. The document reader has no `/health`, so it says `Not found` when it is running.
+An answer with `"status":"ok"` means the tool is running. The document reader has no `/health`, so it says `Not found` when it is running. 9874 is the kit's sample language model, which is off unless someone started it.
 
 If a tool you need gives no answer, it may be stopped, or on another port:
 
@@ -43,7 +43,7 @@ docker compose ls -a
 - **The kit is installed, but not this tool:** `docker compose ls -a` shows the folder with the kit's `compose.yaml`. Use that folder in step 4, and don't download the file again.
 - **`docker` isn't found, or you run in a container yourself:** see [If you run in a container](#if-you-run-in-a-container).
 
-These pages describe local-embed 1.4, local-graph 0.2, local-search 0.5, local-speak 1.6 and local-transcribe 3.2. `/health` gives the `version`. If it is older, most requests still work, but answers can differ. Tell the person, and let them decide whether to update.
+These pages describe local-embed 1.7, local-graph 0.8, local-search 0.11, local-speak 1.9 and local-transcribe 3.5. `/health` gives the `version`. If it is older, most requests still work, but answers can differ. Tell the person, and let them decide whether to update.
 
 ## 3. Ask before you change anything
 
@@ -187,7 +187,7 @@ Everything on these pages applies to the app's code too. If the app runs in Dock
 ```yaml
 # example-compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
 
 services:
   app:

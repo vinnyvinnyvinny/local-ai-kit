@@ -218,4 +218,4 @@ Names in an address must be encoded, so a space becomes `%20`.
 | `404` | `unknown_thing` | No thing has this id. Use `find` |
 | `404` | `unknown_collection`, `unknown_source` | Check the name with `GET /collections` |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-graph/v0.7.0/API.md), including renaming and merging types, and restoring a backup.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-graph/v0.8.0/API.md), including renaming and merging types, and restoring a backup.

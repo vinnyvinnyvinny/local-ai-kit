@@ -51,7 +51,7 @@ The address must work from inside a container, so `localhost` won't. Everything 
 
 ## Optional parts
 
-The demo and the document reader are off, and not downloaded, until you ask for them. Either start one by name, or have it start with everything else by putting this in `.env`:
+The demo, the sample language model and the document reader are off, and not downloaded, until you ask for them. Either start one by name, or have it start with everything else by putting this in `.env`:
 
 ```text
 COMPOSE_PROFILES=documents,demo
@@ -66,7 +66,7 @@ docker compose up -d demo
 
 It uses the tools you already have, at [localhost:9870](http://localhost:9870), and needs all five. What you load into it goes in a collection of its own, `local-ai-kit-demo`, in local-search and local-graph. **Delete it** on the page removes that.
 
-The only thing it adds is a language model: [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B-GGUF) (1.6 GB, Apache 2.0), which runs without a graphics card and uses up to 3 GB of memory. On a two-core laptop processor from 2019, the sample questions took 15 to 30 seconds from start to finish. **A model this small makes mistakes,** and sometimes adds things the notes don't say. The page shows what it was given, so you can check.
+It also starts [the sample language model](#the-language-model). On a two-core laptop processor from 2019, the sample questions took 15 to 30 seconds from start to finish. **A model this small makes mistakes,** and sometimes adds things the notes don't say. The page shows what it was given.
 
 To use a model you already have, put its details in `.env`. Any that accepts OpenAI's chat requests will do. The address must work from inside a container, so `localhost` won't. With an online model, your question and the notes and links it needs are sent to that service:
 
@@ -78,15 +78,34 @@ DEMO_LLM_MODEL=the-name-of-your-model
 DEMO_LLM_API_KEY=only-if-it-needs-one
 ```
 
-To turn the demo off, and delete its language model:
+To turn the demo off:
 
 <!-- not run by the test -->
 ```bash
-docker compose rm -sf demo demo-llm
-docker volume rm local-ai-kit_demo-llm-models
+docker compose rm -sf demo
 ```
 
 If `.env` turns it on, remove that too.
+
+### The language model
+
+<!-- not run by the test -->
+```bash
+docker compose up -d llm
+```
+
+This is a small sample, to try things out with until you [connect your own](language-model.md#use-another-model). It writes answers for your apps, at `http://localhost:9874/v1`, or `http://llm:8080/v1` from the kit's network. It accepts OpenAI's chat requests: [the guide](language-model.md) shows how to use it. The model is [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B-GGUF) (1.6 GB, Apache 2.0), which runs without a graphics card and uses up to 3 GB of memory. For a larger one, use a program such as Ollama.
+
+- If you set a shared [API key](#api-key), it needs one too. The main and read-only keys both work.
+- Its errors have OpenAI's shape, not the kit's, as it is made by others.
+
+To turn it off, and delete its model:
+
+<!-- not run by the test -->
+```bash
+docker compose rm -sf llm
+docker volume rm local-ai-kit_demo-llm-models
+```
 
 ### The document reader
 
@@ -199,7 +218,6 @@ assistant  KEY_3  graph/recipes:read search/recipes:write
 - **These keys don't open the other three tools.** If those need a key, also give the app the tool's own, such as `SPEAK_READ_API_KEY`.
 - **With any app in the list, local-graph and local-search always need a key.** The list must be right too, or they don't start: `docker compose logs local-graph` says which line is wrong.
 - `GRAPH_COLLECTION_KEYS` and `SEARCH_COLLECTION_KEYS` are lists for one tool alone, beside the shared one. Empty means that no app's key works there.
-- **Before 0.17, these settings were called `LOCAL_AI_APP_KEYS`, `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`.** The old names still work. If you set both, only the new one counts. The helper changes `LOCAL_AI_APP_KEYS` to the new name when it next saves the list.
 - **This separates apps, not the people who use them.** If an app has several users, it must still check who can see what.
 - If the tools are [inside your app](README.md#4-put-it-inside-your-app), the helper isn't there, so change the list by hand.
 

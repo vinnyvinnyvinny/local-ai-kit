@@ -47,6 +47,12 @@ page = swap(page, '    volumes:\n      - ./:/page:ro\n      - ../xberg.mjs:/xber
 `);
 services.push(`  # Its page, which also passes on requests from apps outside Docker.\n${onlyIfAsked(page, 'documents')}`);
 
+// The language model, which the demo also starts.
+services.push(`  # A sample language model, to write answers. It's made by others, so it's only downloaded and started with
+  # docker compose up -d llm, COMPOSE_PROFILES=llm, or the demo.
+${onlyIfAsked(`${section('llm/compose.yaml', 'services')}\n    ports:\n      - "\${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:\${LLM_PORT:-9874}:8080"`, 'demo, llm')}`);
+volumes.push(section('llm/compose.yaml', 'volumes'));
+
 // The demo, which uses the tools above.
 const demo = swap(section('demo/compose.yaml', 'services'), '    volumes:\n      - ./:/demo:ro\n', `    configs:
       - { source: demo-server, target: /demo/server.mjs }
@@ -56,7 +62,6 @@ const demo = swap(section('demo/compose.yaml', 'services'), '    volumes:\n     
 services.push(`  # The demo: a page that uses all five tools to answer a spoken question. It's only downloaded and
   # started with docker compose up -d demo, or COMPOSE_PROFILES=demo.
 ${onlyIfAsked(demo, 'demo')}`);
-volumes.push(section('demo/compose.yaml', 'volumes'));
 
 // The helper that changes .env. "docker compose run" starts it, whatever the profile.
 const apps = swap(section('apps/compose.yaml', 'services'), '      - ./manage.mjs:/apps/manage.mjs:ro\n', '').replace(/$/, `
@@ -71,6 +76,8 @@ const built = `# local-ai-kit: the local building blocks for AI apps, in one fil
 #   docker compose up -d
 # To start the demo too, then open http://localhost:9870:
 #   docker compose up -d demo
+# To start a sample language model for your own apps too:
+#   docker compose up -d llm
 # To give an app a key that only opens some collections:
 #   docker compose run --rm apps
 # To change a setting, or turn something off, put it in a file called .env next to this one:

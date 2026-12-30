@@ -10,8 +10,10 @@ From nothing to a working request in about ten minutes, most of it downloading. 
 | Turn text into speech | [local-speak](speak.md) | `http://localhost:9879` |
 | Turn text into embeddings, to compare or store myself | [local-embed](embed.md) | `http://localhost:9877` |
 | Get text out of PDFs and Word files | [The document reader](../pdf/README.md) | `http://localhost:9873` |
-| Answer questions from my own text | [Connecting a language model](language-model.md) | You bring the model |
-| Turn text into links for local-graph | [Getting links from text](links-from-text.md) | You bring the model |
+| Answer questions from my own text | [Connecting a language model](language-model.md) | Your own model, or the kit's sample at `http://localhost:9874` |
+| Turn text into links for local-graph | [Getting links from text](links-from-text.md) | The same |
+| Use them all in one app, and go live | [Everything in one app](your-app.md) | |
+| See an app that goes from a recording to a spoken answer | [An example app](voice-notes.md) | |
 
 **Is an AI agent doing this for you?** Point it to [the pages for agents](../agents/README.md) instead, at this address:
 
@@ -106,7 +108,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.17.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
 
 services:
   app:
@@ -159,7 +161,7 @@ Then run it:
 docker compose run --rm app
 ```
 
-Inside Docker, the address is the service's name, such as `http://local-search:9878`, not `localhost`. To add another service, add its folder to `include`: `embed`, `graph`, `speak` or `transcribe`. For an app that uses all five, see [example/](../example).
+Inside Docker, the address is the service's name, such as `http://local-search:9878`, not `localhost`. To add another service, add its folder to `include`: `embed`, `graph`, `speak`, `transcribe`, `pdf` or `llm`. For all of them together, see [Everything in one app](your-app.md).
 
 To remove it, with its models and everything it stored:
 
@@ -231,5 +233,6 @@ docker compose up -d     # Start again, or apply a change to .env
 
 ## Next
 
+- **Build your app:** [Everything in one app, and going live](your-app.md).
 - **Settings, API keys and updating:** see [Settings](settings.md) and [Updating](updating.md).
 - **See everything work together:** [the demo](../README.md#try-it) answers a spoken question aloud.

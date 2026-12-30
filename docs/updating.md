@@ -16,6 +16,10 @@ A new version of local-embed can change embeddings: its [changelog](https://gith
 
 ## From an older version
 
+**From 0.17 or earlier, if you use local-search:** it updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](search.md#keep-it-up-to-date) first. New collections split long text at its Markdown headings, which finds the right part more often. Those you have don't change, until you [turn that on](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md#put-collectionsname).
+
+**From 0.17 or earlier, if you use the demo:** its language model is now a part of the kit that your apps can use too, called `llm` instead of `demo-llm`. Remove the old one with `docker compose up -d demo --remove-orphans`, or both stay in memory. The model isn't downloaded again, and your settings still work.
+
 **From 0.10 or earlier:** the demo is now part of the kit, and uses the same tools. The old one kept its own copies of everything. To remove it, with its models and what you loaded into it:
 
 <!-- not run by the test -->
@@ -27,7 +31,7 @@ docker compose -p local-ai-kit-demo down -v
 
 **To use [keys for some collections](settings.md#keys-for-some-collections),** you need 0.16 or later. Earlier versions ignore them, so if there is no other key, everything stays open.
 
-**From 0.16, if you use keys for some collections:** `LOCAL_AI_APP_KEYS` is now called `LOCAL_AI_COLLECTION_KEYS`. The old name still works, so you don't have to change anything. If something else reads your `.env`, teach it the new name before you use [the helper](settings.md#keys-for-some-collections), which changes it. Going back to 0.16 means going back to the old name too, and to lines without `graph/` or `search/`: it ignores the new name.
+**From 0.16 or 0.17, if you use keys for some collections:** rename the settings if they still have their old names. In `.env`, `LOCAL_AI_APP_KEYS` is now `LOCAL_AI_COLLECTION_KEYS`, and the same goes for `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`. [The helper](settings.md#keys-for-some-collections) stops until you do. local-graph and local-search don't start with the old names: `docker compose logs local-graph` says which to rename.
 
 **From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
 
