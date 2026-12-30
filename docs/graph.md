@@ -23,6 +23,8 @@ curl http://localhost:9875/health
 
 To try it without code, open [localhost:9875](http://localhost:9875).
 
+**If you set [an API key](settings.md#api-key),** send it with every request but `/health`: add `-H 'Authorization: Bearer YOUR_KEY'` to `curl`, or an `authorization` header in code. The samples here leave it out.
+
 ## The idea
 
 - A **link** joins two things, and has a type: `pump-P9` `fits` `dishwasher-X200`. You choose the ids and the types.
@@ -166,4 +168,4 @@ curl -f 'http://localhost:9875/collections/shop/import?mode=replace' \
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/main/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/v0.7.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)

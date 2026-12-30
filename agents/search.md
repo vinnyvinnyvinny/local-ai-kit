@@ -98,7 +98,7 @@ Everything but `query` is optional:
 
 **Reading the answer:**
 
-- `chunk` is the part of the document that fits best, up to about 1,000 characters. There is no request to fetch a whole document. If you will need it, keep the original, and use its path or address as the id.
+- `chunk` is the part of the document that fits best, up to about 1,000 characters. To read the whole document, use `GET /collections/NAME/documents/ID`, with any special characters in the id encoded. A document appears only once in the results, so store a long text as several, such as one for each section.
 - **There is always a best match, even if nothing fits.** Read the text before you rely on it, and say so if it doesn't answer the question. `score` is how close the meaning is, but has no fixed scale.
 - `complete` is `true` only if you have every match. Otherwise `stopped_by` says why:
 

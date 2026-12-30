@@ -8,8 +8,6 @@ import { createInterface } from 'node:readline';
 const FOLDER = process.env.KIT_FOLDER ?? '/kit';
 const FILE = `${FOLDER}/.env`;
 const SETTING = 'LOCAL_AI_COLLECTION_KEYS';
-/** What it was called before 0.17. It still works, and gets the new name when this next saves the list. */
-const OLD_SETTING = 'LOCAL_AI_APP_KEYS';
 const TOOLS = [
   { name: 'local-graph', short: 'graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
   { name: 'local-search', short: 'search', prefix: 'SEARCH', url: 'http://local-search:9878' },
@@ -46,10 +44,10 @@ function find(text, name) {
 const valueOf = (text, name) => find(text, name)?.value;
 
 /** The text with a setting changed, or taken out if the value is null. */
-function change(text, name, value, old = name) {
+function change(text, name, value) {
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   const line = value === null ? '' : `${name}=${value.includes('\n') ? `'${value}'` : value}`.replaceAll('\n', newline);
-  const found = find(text, old);
+  const found = find(text, name);
   if (!found) return value === null ? text : text + (text === '' || text.endsWith('\n') ? '' : newline) + line + newline;
   const rest = text.slice(found.end);
   return text.slice(0, found.start) + line + (value === null ? rest.replace(/^\r?\n/, '') : rest);
@@ -74,21 +72,15 @@ function save(before, after) {
 
 // ── The list of apps ─────────────────────────────────────────────────────────
 
-/** The list, whichever name it has. */
-function listIn(text) {
-  const [now, before] = [valueOf(text, SETTING), valueOf(text, OLD_SETTING)];
-  if (now !== undefined && before !== undefined) throw new Problem(`.env has both ${SETTING} and ${OLD_SETTING}, its old name. Move every line into ${SETTING}, remove the other, then try again.`);
-  return { name: before === undefined ? SETTING : OLD_SETTING, value: now ?? before };
-}
-const changeList = (text, lines) => change(text, SETTING, write(lines), listIn(text).name);
+const changeList = (text, lines) => change(text, SETTING, write(lines));
 
 /** Each line, as an app's key, or as it is if it's empty or a comment. */
-function parse({ name, value }) {
+function parse(value) {
   return (value ?? '').trim().split(/\r?\n/).filter(Boolean).map((line, i) => {
     const [app, key, ...grants] = line.trim().split(/\s+/);
     if (!app || app.startsWith('#')) return { line: line.trim() };
     if (!NAME.test(app) || !key || GRANT.test(key) || key.includes("'") || grants.length === 0 || !grants.every(grant => GRANT.test(grant))) {
-      throw new Problem(`Line ${i + 1} of ${name} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
+      throw new Problem(`Line ${i + 1} of ${SETTING} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
     }
     return { app, key, grants };
   });
@@ -314,7 +306,7 @@ const ACTIONS = { 1: add, 2: edit, 3: replaceKey, 4: remove };
 
 async function menu() {
   const text = readFile();
-  const lines = parse(listIn(text));
+  const lines = parse(valueOf(text, SETTING));
   const apps = appsIn(lines);
   say();
   if (apps.size === 0) say('No app has a key of its own yet.');
@@ -323,9 +315,10 @@ async function menu() {
     [...apps].forEach(([app, all], i) => say(`  ${i + 1}. ${app} ${describe(all[0].grants)}${all.length > 1 ? ` (${all.length} keys)` : ''}`));
   }
   for (const { name, prefix } of TOOLS) {
-    const own = [`${prefix}_COLLECTION_KEYS`, `${prefix}_APP_KEYS`].find(each => valueOf(text, each) !== undefined);
-    if (own && valueOf(text, own) === '') say(`${name} ignores this list, because of ${own}= in .env.`);
-    else if (own) say(`${name} also has a list of its own, ${own}, which can only be changed by hand.`);
+    const own = `${prefix}_COLLECTION_KEYS`;
+    const list = valueOf(text, own);
+    if (list === '') say(`${name} ignores this list, because of ${own}= in .env.`);
+    else if (list !== undefined) say(`${name} also has a list of its own, ${own}, which can only be changed by hand.`);
   }
   say();
   say('  1  Add an app');

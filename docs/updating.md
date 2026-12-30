@@ -16,6 +16,8 @@ A new version of local-embed can change embeddings: its [changelog](https://gith
 
 ## From an older version
 
+**From 0.17 or earlier, if you use the demo:** its language model is now a part of the kit that your apps can use too, called `llm` instead of `demo-llm`. Remove the old one with `docker compose up -d demo --remove-orphans`, or both stay in memory. The model isn't downloaded again, and your settings still work.
+
 **From 0.10 or earlier:** the demo is now part of the kit, and uses the same tools. The old one kept its own copies of everything. To remove it, with its models and what you loaded into it:
 
 <!-- not run by the test -->
@@ -27,7 +29,7 @@ docker compose -p local-ai-kit-demo down -v
 
 **To use [keys for some collections](settings.md#keys-for-some-collections),** you need 0.16 or later. Earlier versions ignore them, so if there is no other key, everything stays open.
 
-**From 0.16, if you use keys for some collections:** `LOCAL_AI_APP_KEYS` is now called `LOCAL_AI_COLLECTION_KEYS`. The old name still works, so you don't have to change anything. If something else reads your `.env`, teach it the new name before you use [the helper](settings.md#keys-for-some-collections), which changes it. Going back to 0.16 means going back to the old name too, and to lines without `graph/` or `search/`: it ignores the new name.
+**From 0.16 or 0.17, if you use keys for some collections:** the settings' old names no longer work. In `.env`, rename `LOCAL_AI_APP_KEYS` to `LOCAL_AI_COLLECTION_KEYS`, and the same for `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`. Until you do, `docker compose` stops and says which one to rename, as ignoring it could leave a tool open.
 
 **From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
 

@@ -20,3 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: scripts/${{ matrix.script }}
+
+  links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/test-links.mjs

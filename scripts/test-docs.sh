@@ -14,12 +14,12 @@ export COMPOSE_PROFILES=documents
 work=$(mktemp -d)
 kit() { LOCAL_AI_NETWORK="$kit_id" docker compose -p "$kit_id" -f compose.yaml "$@"; }
 app() { docker compose -p "$kit_id-app" -f "$work/README/compose.yaml" "$@"; }
-trap 'code=$?; kill "${model:-}" 2>/dev/null || true; [ $code = 0 ] || kit logs --tail 20; [ ! -f "$work/README/compose.yaml" ] || app down -v -t 5; kit down -v -t 5; rm -rf "$work"; exit $code' EXIT
+trap 'code=$?; [ $code = 0 ] || docker logs "$kit_id-model" 2>&1 | tail -20; docker rm -f "$kit_id-model" >/dev/null 2>&1 || true; [ $code = 0 ] || kit logs --tail 20; [ ! -f "$work/README/compose.yaml" ] || app down -v -t 5; kit down -v -t 5; rm -rf "$work"; exit $code' EXIT
 
 kit up -d
 # Python runs in a container, so that nothing needs installing here.
 mkdir "$work/bin" "$work/python"
-in_python="docker run --rm --network host --user $(id -u):$(id -g) -v $work:$work -e PYTHONPATH=$work/python python:3.13-slim"
+in_python="docker run --rm --network host --user $(id -u):$(id -g) -v $work:$work -e PYTHONPATH=$work/python -e LLM_URL=http://localhost:19871/v1 python:3.13-slim"
 $in_python pip install -q --no-cache-dir --target "$work/python" openai
 cat >"$work/bin/python3" <<END
 #!/bin/sh
@@ -44,19 +44,32 @@ done
 
 # The guides that need a language model get a pretend one.
 export LLM_URL=http://localhost:19871/v1
-node scripts/pretend-model.mjs 19871 &
-model=$!
+# In a container, so that both this computer and the one with Python can reach it.
+docker run -d --rm --name "$kit_id-model" -p 127.0.0.1:19871:19871 -v "$PWD/scripts/pretend-model.mjs:/model.mjs:ro" node:24-bookworm-slim node /model.mjs 19871 >/dev/null
 
 for guide in docs/*.md agents/*.md; do
   name=$(basename "$guide" .md)
   [[ $guide != agents/* ]] || name="agents-$name"
   mkdir "$work/$name"
+  # The code that these guides say to download.
+  case "$name" in links-from-text|voice-notes) cp links/links.mjs links/links.py "$work/$name";; esac
   [ "$guide" != agents/documents.md ] || cp pdf/test/sample.pdf "$work/$name/lease.pdf"
   node scripts/docs-blocks.mjs "$guide" "$work/$name"
   echo "== $guide"
   # curl -f, so that a request the service refuses counts as a failure.
   (cd "$work/$name" && curl() { command curl -fsS "$@"; } && export -f curl && COMPOSE_PROJECT_NAME="$kit_id-app" bash -euo pipefail -x commands.sh) >"$work/$name.log" 2>&1 ||
     { cat "$work/$name.log"; echo "A command in $guide failed"; exit 1; }
+done
+
+echo "== All the tools fit in one app"
+(cd "$work/your-app" && mkdir -p build && docker compose config -q && docker compose -f compose.yaml -f ports.yaml config -q)
+[ "$(cd "$work/your-app" && docker compose config --services | sort | xargs)" = "app local-embed local-graph local-search local-speak local-transcribe xberg xberg-model" ]
+
+echo "== The versions in the guides are the kit's"
+for tool in embed graph search speak transcribe; do
+  version=$(sed -n "s|.*image: ghcr.io/vinnyvinnyvinny/local-$tool:||p" "$tool/compose.yaml")
+  grep -q "local-$tool ${version%.*}[ ,.]" agents/README.md || { echo "agents/README.md doesn't describe local-$tool ${version%.*}"; exit 1; }
+  if grep -rnE "local-$tool/blob/[^/]+/API.md" --include=*.md docs pdf | grep -v "/blob/v$version/"; then echo "These link to another version than $version"; exit 1; fi
 done
 
 echo "== The answers are what the guides say"
@@ -67,9 +80,23 @@ check search '"id":"leave"'
 check graph '^- Dishwasher X200'
 check language-model '^It was last serviced in March'
 check language-model '^It was given: boiler'
-check links-from-text '^note-1: left out P9 pump > supplied by > Zenith'
-check links-from-text '^note-2: q1 filter > supplied by > acme'
+# Once for JavaScript, and once for Python.
+twice() { [ "$(grep -ciE -- "$2" "$work/$1.log")" = 2 ] || { cat "$work/$1.log"; echo "$1.md didn't give this twice: $2"; exit 1; }; }
+twice links-from-text '^note-1: left out P9 pump > supplied by > Zenith \(not_in_text\)'
+twice links-from-text '^note-1: left out Acme > fits > X200 dishwasher \(wrong_kind\)'
+twice links-from-text '^note-1: p9 pump > supplied by > acme'
+twice links-from-text '^note-2: q1 filter > fits > x200 dishwasher'
+twice links-from-text '^note-2: q1 filter > supplied by > acme'
 check links-from-text '"id":"x200 dishwasher"'
+check links-from-text 'Acme Parts Ltd also sells us the Q1 filter'
+check voice-notes '^? garden wall > waits for > bricks'
+check voice-notes '^Stored 1 links from monday.mp3'
+check voice-notes '^Answer: The bricks arrive on Thursday'
+check voice-notes '^It was given: monday.mp3#1'
+check voice-notes '^It was given: .*garden wall waits for bricks'
+[ "$(wc -c <"$work/voice-notes/answer.mp3")" -gt 1000 ]
+check your-app '^Saved search-handbook.jsonl'
+check your-app '^Saved graph-workshop.jsonl'
 check speak 'Saved booking.mp3'
 check embed '^Bins go out on Tuesday evening'
 check embed '^768'

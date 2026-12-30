@@ -2,6 +2,8 @@
 #   docker compose up -d
 # To start the demo too, then open http://localhost:9870:
 #   docker compose up -d demo
+# To start a sample language model for your own apps too:
+#   docker compose up -d llm
 # To give an app a key that only opens some collections:
 #   docker compose run --rm apps
 # To change a setting, or turn something off, put it in a file called .env next to this one:
@@ -65,9 +67,12 @@ services:
       # The shared keys work as well as this tool's own, unless its own are empty.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Apps' keys, which only open some collections. The names with APP_KEYS are from before 0.17.
-      - COLLECTION_KEYS=${GRAPH_COLLECTION_KEYS-${GRAPH_APP_KEYS-${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}}}
-      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}
+      # Apps' keys, which only open some collections.
+      - COLLECTION_KEYS=${GRAPH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
+      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
+      # Their old names. Compose stops with this message, as ignoring them could leave the service open.
+      - APP_KEYS=${GRAPH_APP_KEYS:+${_RENAMED:?GRAPH_APP_KEYS is now called GRAPH_COLLECTION_KEYS. Rename it in .env}}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:+${_RENAMED:?LOCAL_AI_APP_KEYS is now called LOCAL_AI_COLLECTION_KEYS. Rename it in .env}}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${GRAPH_API_KEY+main}${GRAPH_READ_API_KEY:+,read}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
@@ -103,9 +108,12 @@ services:
       # The shared keys work as well as this tool's own, unless its own are empty.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Apps' keys, which only open some collections. The names with APP_KEYS are from before 0.17.
-      - COLLECTION_KEYS=${SEARCH_COLLECTION_KEYS-${SEARCH_APP_KEYS-${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}}}
-      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}
+      # Apps' keys, which only open some collections.
+      - COLLECTION_KEYS=${SEARCH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
+      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
+      # Their old names. Compose stops with this message, as ignoring them could leave the service open.
+      - APP_KEYS=${SEARCH_APP_KEYS:+${_RENAMED:?SEARCH_APP_KEYS is now called SEARCH_COLLECTION_KEYS. Rename it in .env}}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:+${_RENAMED:?LOCAL_AI_APP_KEYS is now called LOCAL_AI_COLLECTION_KEYS. Rename it in .env}}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
@@ -255,6 +263,45 @@ services:
     depends_on: [xberg]
     restart: unless-stopped
 
+  # A sample language model, to write answers. It's made by others, so it's only downloaded and started with
+  # docker compose up -d llm, COMPOSE_PROFILES=llm, or the demo.
+  llm:
+    profiles: [demo, llm]
+    image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0
+    # 0 turns it off, when the demo uses another one.
+    scale: ${DEMO_LLM_COPIES:-1}
+    pull_policy: ${DEMO_LLM_PULL:-missing}
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        # Once it's downloaded, it starts without the internet.
+        [ -f "$$LLAMA_ARG_MODEL" ] || export LLAMA_ARG_MODEL_URL="$$MODEL_URL"
+        # The kit's shared keys, if there are any. It has nothing to change, so either can do everything.
+        keys=$$(printf '%s\n' "$$SHARED_KEY" "$$SHARED_READ_KEY" | sed '/^$$/d' | paste -sd, -)
+        [ -z "$$keys" ] || export LLAMA_API_KEY="$$keys"
+        # Half of the processor's threads. With all of them, it slows to a crawl whenever anything else is busy.
+        exec /app/llama-server --threads "$$(( ($$(nproc) + 1) / 2 ))"
+    environment:
+      # Downloaded the first time (1.6 GB). The long number fixes the version.
+      - MODEL_URL=https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/8ad02b786ab81e33d465e1c80562640c55ab2877/MiniCPM5-2B-Q4_K_M.gguf
+      - LLAMA_ARG_MODEL=/models/MiniCPM5-2B-Q4_K_M.gguf
+      - SHARED_KEY=${LOCAL_AI_API_KEY:-}
+      - SHARED_READ_KEY=${LOCAL_AI_READ_API_KEY:-}
+      # How much it can read and write at once, in tokens. 4,096 is about 3,000 words of English.
+      - LLAMA_ARG_CTX_SIZE=${LLM_CONTEXT:-4096}
+      - LLAMA_ARG_N_PARALLEL=1
+      - LLAMA_ARG_REASONING=off # Thinking first would take a slower computer minutes.
+      - LLAMA_ARG_UI=false
+      - LLAMA_ARG_CORS_ORIGINS=localhost # Web pages on other sites can't read its answers.
+    volumes:
+      # The name is from when only the demo used it. Another would download the model again.
+      - demo-llm-models:/models
+    mem_limit: ${LLM_MEMORY_LIMIT:-3g}
+    memswap_limit: ${LLM_MEMORY_LIMIT:-3g}
+    restart: unless-stopped
+    ports:
+      - "${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:${LLM_PORT:-9874}:8080"
+
   # The demo: a page that uses all five tools to answer a spoken question. It's only downloaded and
   # started with docker compose up -d demo, or COMPOSE_PROFILES=demo.
   demo:
@@ -283,37 +330,14 @@ services:
       - TRANSCRIBE_READ_API_KEY=${TRANSCRIBE_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       # Any language model that accepts OpenAI's chat requests. The address must work from
       # inside a container, so not localhost.
-      - LLM_URL=${DEMO_LLM_URL:-http://demo-llm:8080/v1}
+      - LLM_URL=${DEMO_LLM_URL:-http://llm:8080/v1}
       - LLM_MODEL=${DEMO_LLM_MODEL:-minicpm5-2b}
       - LLM_API_KEY=${DEMO_LLM_API_KEY:-}
+      # Only sent to the kit's own model, never to another.
+      - KIT_LLM_API_KEY=${LOCAL_AI_API_KEY:-${LOCAL_AI_READ_API_KEY:-}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on: [demo-llm, local-graph, local-search, local-speak, local-transcribe]
-    restart: unless-stopped
-
-  # The language model. It isn't part of the kit: you bring your own. MiniCPM5-2B is small enough
-  # for a computer without a graphics card.
-  demo-llm:
-    profiles: [demo]
-    image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0
-    # 0 turns it off, when you use another one.
-    scale: ${DEMO_LLM_COPIES:-1}
-    pull_policy: ${DEMO_LLM_PULL:-missing}
-    # Uses half of the processor's threads. With all of them, it slows to a crawl whenever anything
-    # else is busy.
-    entrypoint: ["sh", "-c", "exec /app/llama-server --threads $$(( ($$(nproc) + 1) / 2 ))"]
-    environment:
-      # Downloaded the first time (1.6 GB). The long number fixes the version.
-      - LLAMA_ARG_MODEL_URL=https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/8ad02b786ab81e33d465e1c80562640c55ab2877/MiniCPM5-2B-Q4_K_M.gguf
-      - LLAMA_ARG_MODEL=/models/MiniCPM5-2B-Q4_K_M.gguf
-      - LLAMA_ARG_CTX_SIZE=4096
-      - LLAMA_ARG_N_PARALLEL=1
-      - LLAMA_ARG_REASONING=off # Thinking first would take a slower computer minutes.
-      - LLAMA_ARG_UI=false
-    volumes:
-      - demo-llm-models:/models
-    mem_limit: 3g
-    memswap_limit: 3g
+    depends_on: [llm, local-graph, local-search, local-speak, local-transcribe]
     restart: unless-stopped
 
   # A helper that gives apps keys of their own, by changing .env: docker compose run --rm apps
@@ -835,8 +859,6 @@ configs:
       const FOLDER = process.env.KIT_FOLDER ?? '/kit';
       const FILE = `$${FOLDER}/.env`;
       const SETTING = 'LOCAL_AI_COLLECTION_KEYS';
-      /** What it was called before 0.17. It still works, and gets the new name when this next saves the list. */
-      const OLD_SETTING = 'LOCAL_AI_APP_KEYS';
       const TOOLS = [
         { name: 'local-graph', short: 'graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
         { name: 'local-search', short: 'search', prefix: 'SEARCH', url: 'http://local-search:9878' },
@@ -873,10 +895,10 @@ configs:
       const valueOf = (text, name) => find(text, name)?.value;
 
       /** The text with a setting changed, or taken out if the value is null. */
-      function change(text, name, value, old = name) {
+      function change(text, name, value) {
         const newline = text.includes('\r\n') ? '\r\n' : '\n';
         const line = value === null ? '' : `$${name}=$${value.includes('\n') ? `'$${value}'` : value}`.replaceAll('\n', newline);
-        const found = find(text, old);
+        const found = find(text, name);
         if (!found) return value === null ? text : text + (text === '' || text.endsWith('\n') ? '' : newline) + line + newline;
         const rest = text.slice(found.end);
         return text.slice(0, found.start) + line + (value === null ? rest.replace(/^\r?\n/, '') : rest);
@@ -901,21 +923,15 @@ configs:
 
       // ── The list of apps ─────────────────────────────────────────────────────────
 
-      /** The list, whichever name it has. */
-      function listIn(text) {
-        const [now, before] = [valueOf(text, SETTING), valueOf(text, OLD_SETTING)];
-        if (now !== undefined && before !== undefined) throw new Problem(`.env has both $${SETTING} and $${OLD_SETTING}, its old name. Move every line into $${SETTING}, remove the other, then try again.`);
-        return { name: before === undefined ? SETTING : OLD_SETTING, value: now ?? before };
-      }
-      const changeList = (text, lines) => change(text, SETTING, write(lines), listIn(text).name);
+      const changeList = (text, lines) => change(text, SETTING, write(lines));
 
       /** Each line, as an app's key, or as it is if it's empty or a comment. */
-      function parse({ name, value }) {
+      function parse(value) {
         return (value ?? '').trim().split(/\r?\n/).filter(Boolean).map((line, i) => {
           const [app, key, ...grants] = line.trim().split(/\s+/);
           if (!app || app.startsWith('#')) return { line: line.trim() };
           if (!NAME.test(app) || !key || GRANT.test(key) || key.includes("'") || grants.length === 0 || !grants.every(grant => GRANT.test(grant))) {
-            throw new Problem(`Line $${i + 1} of $${name} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
+            throw new Problem(`Line $${i + 1} of $${SETTING} in .env isn't right, so nothing was changed. A line is a name, a key, then collections, such as:\n  recipes KEY recipes:write notes:read`);
           }
           return { app, key, grants };
         });
@@ -1141,7 +1157,7 @@ configs:
 
       async function menu() {
         const text = readFile();
-        const lines = parse(listIn(text));
+        const lines = parse(valueOf(text, SETTING));
         const apps = appsIn(lines);
         say();
         if (apps.size === 0) say('No app has a key of its own yet.');
@@ -1150,9 +1166,10 @@ configs:
           [...apps].forEach(([app, all], i) => say(`  $${i + 1}. $${app} $${describe(all[0].grants)}$${all.length > 1 ? ` ($${all.length} keys)` : ''}`));
         }
         for (const { name, prefix } of TOOLS) {
-          const own = [`$${prefix}_COLLECTION_KEYS`, `$${prefix}_APP_KEYS`].find(each => valueOf(text, each) !== undefined);
-          if (own && valueOf(text, own) === '') say(`$${name} ignores this list, because of $${own}= in .env.`);
-          else if (own) say(`$${name} also has a list of its own, $${own}, which can only be changed by hand.`);
+          const own = `$${prefix}_COLLECTION_KEYS`;
+          const list = valueOf(text, own);
+          if (list === '') say(`$${name} ignores this list, because of $${own}= in .env.`);
+          else if (list !== undefined) say(`$${name} also has a list of its own, $${own}, which can only be changed by hand.`);
         }
         say();
         say('  1  Add an app');
@@ -1184,7 +1201,9 @@ configs:
       import { readFileSync } from 'node:fs';
       import { createServer } from 'node:http';
 
-      const { LLM_API_KEY, LLM_MODEL, LLM_URL } = process.env;
+      const { LLM_MODEL, LLM_URL } = process.env;
+      // The kit's own key is only for the kit's own model.
+      const LLM_API_KEY = process.env.LLM_API_KEY || (new URL(LLM_URL).host === 'llm:8080' ? process.env.KIT_LLM_API_KEY : '');
       const EMBED = 'http://local-embed:9877';
       const GRAPH = 'http://local-graph:9875';
       const SEARCH = 'http://local-search:9878';
@@ -1374,7 +1393,7 @@ configs:
         const request = {
           model: LLM_MODEL,
           messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
-          temperature: 0,
+          ...(LLM_URL.startsWith('http:') && { temperature: 0 }), // For steadier answers. Many online models refuse it.
           max_tokens: 200,
           stream: true,
         };
@@ -1639,7 +1658,7 @@ configs:
         ['embed', 'Capture the meaning', 'local-embed', 'Turns the question into a list of numbers. Text with a similar meaning gets similar numbers.'],
         ['search', 'Find related notes', 'local-search', 'Compares those numbers with each note\'s, and looks for matching words too.'],
         ['graph', 'Look up what is connected', 'local-graph', 'Follows the links, for facts that no single note states.'],
-        ['llm', 'Write the answer', 'language model', 'Reads the notes and facts found above, and answers from those alone. The model isn\'t part of the kit: you choose your own.'],
+        ['llm', 'Write the answer', 'language model', 'Reads the notes and facts found above, and answers from those alone. The kit\'s own model is a small sample: you can use yours instead.'],
         ['speak', 'Say it aloud', 'local-speak', 'Turns the answer into speech.'],
       ];
 

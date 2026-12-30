@@ -23,6 +23,8 @@ curl http://localhost:9877/health
 
 To compare two texts without code, open [localhost:9877](http://localhost:9877).
 
+**If you set [an API key](settings.md#api-key),** send it with every request but `/health`: add `-H 'Authorization: Bearer YOUR_KEY'` to `curl`, or an `authorization` header in code. The samples here leave it out.
+
 ## Make an embedding
 
 ```bash
@@ -103,4 +105,4 @@ With LangChain's `OpenAIEmbeddings`, also set `check_embedding_ctx_length=False`
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-embed/blob/main/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-embed#configuration) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-embed/blob/v1.7.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-embed#configuration) · [When something goes wrong](README.md#when-something-goes-wrong)

@@ -23,6 +23,8 @@ curl http://localhost:9878/health
 
 To try it without code, open [localhost:9878](http://localhost:9878).
 
+**If you set [an API key](settings.md#api-key),** send it with every request but `/health`: add `-H 'Authorization: Bearer YOUR_KEY'` to `curl`, or an `authorization` header in code. The samples here leave it out.
+
 ## The idea
 
 - A **document** is a piece of text with an `id` you choose. Sending the same `id` again replaces it.
@@ -145,11 +147,11 @@ curl -f 'http://localhost:9878/collections/handbook/import?mode=replace' \
 
 ## Good to know
 
-- **Long documents are split for you,** into parts of about 1,000 characters. Each document appears once in the results, with its best part.
+- **Long documents are split for you,** into parts of about 1,000 characters. **Each document appears once in the results, with its best part.** So store a long text, such as a book or an hour's meeting, as several documents: one for each page or section, with a label to say where it came from.
 - **Is this already stored?** `POST /collections/NAME/check` finds text that says nearly the same thing.
 - **Filters and collections don't keep people apart.** Anyone who can reach the service can read everything in it, so check who may see what in your app.
 - **PDFs and Word files** need to be [turned into text](../pdf/README.md) first.
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-search/blob/main/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-search#settings) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-search/blob/v0.10.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-search#settings) · [When something goes wrong](README.md#when-something-goes-wrong)

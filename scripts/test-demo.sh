@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests the demo: starts it as part of the kit, loads its sample data, asks its first question aloud,
-# then deletes the data. It uses containers and storage of its own, which it removes afterwards, and
+# Tests the demo, and the language model it shares with apps: starts it as part of the kit, loads its
+# sample data, asks its first question aloud, then deletes the data. It uses containers and storage of its own, which it removes afterwards, and
 # downloads about 2.5 GB of models. Usage: scripts/test-demo.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export DEMO_PORT=19870 EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
+export LLM_PORT=19874 DEMO_PORT=19870 EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 id="local-ai-kit-demo-test-$$"
 # Some tools have their own key, which the demo should then send them. local-speak has none.
 export LOCAL_AI_API_KEY=test-key EMBED_API_KEY=embed-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= LOCAL_AI_NETWORK="$id"
@@ -20,11 +20,11 @@ post() { curl -fsS --max-time 300 "$page/$1" -H 'content-type: application/json'
 collections() { for at in "$SEARCH_PORT test-key" "$GRAPH_PORT graph-key"; do curl -fsS "http://localhost:${at% *}/collections" -H "authorization: Bearer ${at#* }" | jq -r '.collections[].name'; done | xargs; }
 
 echo "== The kit leaves the demo out unless it's asked for"
-[ "$(kit config --services | grep -c demo)" = 0 ]
+[ "$(kit config --services | grep -cE 'demo|llm')" = 0 ]
 
 echo "== One command starts it, with the kit's own tools, and everything gets ready by itself"
 kit up -d demo
-[ "$(kit --profile demo ps --services | sort | xargs)" = "demo demo-llm local-embed local-graph local-search local-speak local-transcribe" ]
+[ "$(kit --profile demo ps --services | sort | xargs)" = "demo llm local-embed local-graph local-search local-speak local-transcribe" ]
 for _ in $(seq 400); do
   status=$(curl -fsS "$page/status" || true)
   [[ "$status" == *'"ready"'* && "$status" != *'"waiting"'* ]] && break
@@ -59,8 +59,33 @@ echo "== Its data can be deleted, and nothing else goes with it"
 post delete </dev/null >/dev/null
 [ "$(collections)" = demo ]
 
-echo "== It can be turned off, and the tools stay"
-kit rm -sf demo demo-llm
+echo "== It can be turned off, and the language model and the tools stay"
+kit rm -sf demo
+[ "$(kit --profile demo ps --services | sort | xargs)" = "llm local-embed local-graph local-search local-speak local-transcribe" ]
+
+echo "== Apps can use the language model, with the shared key"
+scripts/test-llm.sh "http://localhost:$LLM_PORT" test-key
+
+echo "== Without a key set, it needs none, and it doesn't download its model again"
+downloaded() { kit exec -T llm stat -c %Y /models/MiniCPM5-2B-Q4_K_M.gguf; }
+before=$(downloaded)
+LOCAL_AI_API_KEY='' kit up -d --no-deps llm
+scripts/test-llm.sh "http://localhost:$LLM_PORT" ''
+[ "$(downloaded)" = "$before" ]
+
+echo "== The kit's key isn't sent to another model"
+kit run -d --name "$id-other" --no-deps -e LLM_URL=http://localhost:9999/v1 demo >/dev/null
+docker exec "$id-other" node -e '
+  const seen = [];
+  require("node:http").createServer((request, response) => { seen.push(request.headers.authorization); response.end("{}"); }).listen(9999, async () => {
+    for (let i = 0; !seen.length && i < 50; i++) await fetch("http://localhost:9870/status").catch(() => new Promise(done => setTimeout(done, 200)));
+    console.log("Sent:", seen);
+    process.exit(seen.length && !seen[0] ? 0 : 1);
+  });'
+docker rm -f "$id-other" >/dev/null
+
+echo "== It can be turned off too"
+kit rm -sf llm
 [ "$(kit --profile demo ps --services | sort | xargs)" = "local-embed local-graph local-search local-speak local-transcribe" ]
 
 echo "All tests passed"

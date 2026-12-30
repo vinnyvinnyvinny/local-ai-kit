@@ -30,9 +30,12 @@ services:
       # The shared keys work as well as this tool's own, unless its own are empty.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Apps' keys, which only open some collections. The names with APP_KEYS are from before 0.17.
-      - COLLECTION_KEYS=${SEARCH_COLLECTION_KEYS-${SEARCH_APP_KEYS-${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}}}
-      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-${LOCAL_AI_APP_KEYS:-}}
+      # Apps' keys, which only open some collections.
+      - COLLECTION_KEYS=${SEARCH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
+      - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
+      # Their old names. Compose stops with this message, as ignoring them could leave the service open.
+      - APP_KEYS=${SEARCH_APP_KEYS:+${_RENAMED:?SEARCH_APP_KEYS is now called SEARCH_COLLECTION_KEYS. Rename it in .env}}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:+${_RENAMED:?LOCAL_AI_APP_KEYS is now called LOCAL_AI_COLLECTION_KEYS. Rename it in .env}}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
