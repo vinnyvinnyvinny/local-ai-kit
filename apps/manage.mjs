@@ -8,6 +8,8 @@ import { createInterface } from 'node:readline';
 const FOLDER = process.env.KIT_FOLDER ?? '/kit';
 const FILE = `${FOLDER}/.env`;
 const SETTING = 'LOCAL_AI_COLLECTION_KEYS';
+/** What these were called before 0.17. */
+const OLD_NAMES = ['LOCAL_AI_APP_KEYS', 'GRAPH_APP_KEYS', 'SEARCH_APP_KEYS'];
 const TOOLS = [
   { name: 'local-graph', short: 'graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
   { name: 'local-search', short: 'search', prefix: 'SEARCH', url: 'http://local-search:9878' },
@@ -306,6 +308,8 @@ const ACTIONS = { 1: add, 2: edit, 3: replaceKey, 4: remove };
 
 async function menu() {
   const text = readFile();
+  // A new list would make the tools ignore an old one.
+  for (const old of OLD_NAMES) if (valueOf(text, old)) throw new Problem(`${old} is now called ${old.replace('APP', 'COLLECTION')}. Rename it in .env, then try again.`);
   const lines = parse(valueOf(text, SETTING));
   const apps = appsIn(lines);
   say();

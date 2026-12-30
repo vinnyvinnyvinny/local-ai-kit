@@ -70,7 +70,7 @@ helper 3 recipes yes 4 work yes 5 >/dev/null
 kit up -d --wait local-graph
 expect 'only the new key' "$(status 19875 collections/recipes "$recipes") $(status 19875 collections/recipes "$fresh") $(status 19875 collections "$work_key")" '401 200 401'
 
-echo "== An app can have different access in each tool, and the old names of the list are refused"
+echo "== An app can have different access in each tool, and the helper refuses the old names of the list"
 said=$(helper 1 mixed no '' recipes recipes '' yes 1 finder no '' '' '' recipes yes 5)
 has "$said" 'mixed can only read recipes in local-graph; can read and change recipes in local-search.'
 has "$said" "finder can't use local-graph; can only read recipes in local-search."
@@ -81,11 +81,18 @@ expect 'one tool only' "$(status 19875 collections/recipes "$finder") $(status 1
 for name in LOCAL_AI_APP_KEYS GRAPH_APP_KEYS SEARCH_APP_KEYS; do
   cp "$work/.env" "$work/right"
   sed -i "s/^LOCAL_AI_COLLECTION_KEYS=/$name=/" "$work/.env"
-  if kit config >"$work/said" 2>&1; then fail "it accepted $name"; fi
+  kit config -q
+  if printf '5\n' | kit run --rm -T apps >"$work/said" 2>&1; then fail "it accepted $name"; fi
   has "$(cat "$work/said")" "$name is now called ${name/APP/COLLECTION}"
   [[ $(cat "$work/said") != *"$mixed"* ]] || fail 'it showed a key'
   mv "$work/right" "$work/.env"
 done
+# The tools must not be left open by one.
+sed -i 's/^LOCAL_AI_COLLECTION_KEYS=/LOCAL_AI_APP_KEYS=/' "$work/.env"
+kit up -d local-graph
+for _ in $(seq 30); do open=$(status 19875 collections '' || true); [ "$open" = 000 ] || break; sleep 1; done
+[ "$open" != 200 ] || fail 'the old name leaves local-graph open'
+sed -i 's/^LOCAL_AI_APP_KEYS=/LOCAL_AI_COLLECTION_KEYS=/' "$work/.env"
 
 echo "== It changes nothing when told not to, or stopped, or if the file isn't right"
 before=$(sha256sum <"$work/.env")

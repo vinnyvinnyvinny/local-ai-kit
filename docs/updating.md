@@ -29,7 +29,7 @@ docker compose -p local-ai-kit-demo down -v
 
 **To use [keys for some collections](settings.md#keys-for-some-collections),** you need 0.16 or later. Earlier versions ignore them, so if there is no other key, everything stays open.
 
-**From 0.16 or 0.17, if you use keys for some collections:** the settings' old names no longer work. In `.env`, rename `LOCAL_AI_APP_KEYS` to `LOCAL_AI_COLLECTION_KEYS`, and the same for `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`. Until you do, `docker compose` stops and says which one to rename, as ignoring it could leave a tool open.
+**From 0.16 or 0.17, if you use keys for some collections:** rename the settings if they still have their old names. In `.env`, `LOCAL_AI_APP_KEYS` is now `LOCAL_AI_COLLECTION_KEYS`, and the same goes for `GRAPH_APP_KEYS` and `SEARCH_APP_KEYS`. [The helper](settings.md#keys-for-some-collections) stops until you do. The next versions of local-graph and local-search won't start with the old names.
 
 **From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
 

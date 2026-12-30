@@ -70,9 +70,10 @@ services:
       # Apps' keys, which only open some collections.
       - COLLECTION_KEYS=${GRAPH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
       - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
-      # Their old names. Compose stops with this message, as ignoring them could leave the service open.
-      - APP_KEYS=${GRAPH_APP_KEYS:+${_RENAMED:?GRAPH_APP_KEYS is now called GRAPH_COLLECTION_KEYS. Rename it in .env}}
-      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:+${_RENAMED:?LOCAL_AI_APP_KEYS is now called LOCAL_AI_COLLECTION_KEYS. Rename it in .env}}
+      # Their old names, so that a list isn't ignored by mistake, which could leave the service open. The
+      # next version of the tool won't start with them.
+      - APP_KEYS=${GRAPH_APP_KEYS:-}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:-}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${GRAPH_API_KEY+main}${GRAPH_READ_API_KEY:+,read}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
@@ -111,9 +112,10 @@ services:
       # Apps' keys, which only open some collections.
       - COLLECTION_KEYS=${SEARCH_COLLECTION_KEYS-${LOCAL_AI_COLLECTION_KEYS:-}}
       - SHARED_COLLECTION_KEYS=${LOCAL_AI_COLLECTION_KEYS:-}
-      # Their old names. Compose stops with this message, as ignoring them could leave the service open.
-      - APP_KEYS=${SEARCH_APP_KEYS:+${_RENAMED:?SEARCH_APP_KEYS is now called SEARCH_COLLECTION_KEYS. Rename it in .env}}
-      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:+${_RENAMED:?LOCAL_AI_APP_KEYS is now called LOCAL_AI_COLLECTION_KEYS. Rename it in .env}}
+      # Their old names, so that a list isn't ignored by mistake, which could leave the service open. The
+      # next version of the tool won't start with them.
+      - APP_KEYS=${SEARCH_APP_KEYS:-}
+      - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:-}
       # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
       - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
@@ -859,6 +861,8 @@ configs:
       const FOLDER = process.env.KIT_FOLDER ?? '/kit';
       const FILE = `$${FOLDER}/.env`;
       const SETTING = 'LOCAL_AI_COLLECTION_KEYS';
+      /** What these were called before 0.17. */
+      const OLD_NAMES = ['LOCAL_AI_APP_KEYS', 'GRAPH_APP_KEYS', 'SEARCH_APP_KEYS'];
       const TOOLS = [
         { name: 'local-graph', short: 'graph', prefix: 'GRAPH', url: 'http://local-graph:9875' },
         { name: 'local-search', short: 'search', prefix: 'SEARCH', url: 'http://local-search:9878' },
@@ -1157,6 +1161,8 @@ configs:
 
       async function menu() {
         const text = readFile();
+        // A new list would make the tools ignore an old one.
+        for (const old of OLD_NAMES) if (valueOf(text, old)) throw new Problem(`$${old} is now called $${old.replace('APP', 'COLLECTION')}. Rename it in .env, then try again.`);
         const lines = parse(valueOf(text, SETTING));
         const apps = appsIn(lines);
         say();
