@@ -17,12 +17,12 @@ One file does the work: it writes the instructions, cuts up long text, and check
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/links/links.mjs
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.mjs
 ```
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/links/links.py
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.py
 ```
 
 ## 2. Find the links, and store them
@@ -63,12 +63,11 @@ async function put(path, body) {
 
 await put('types', { types: TYPES.map(({ type, from, to, description }) => ({ type, description: `From a ${from} to a ${to}. ${description}` })) });
 for (const [source, text] of Object.entries(TEXTS)) {
-  const { links, left_out } = await findLinks(text, TYPES);
+  const { links, left_out } = await findLinks(text, TYPES, { rename: idOf });
   for (const { from, type, to, reason } of left_out) console.log(`${source}: left out ${from} > ${type} > ${to} (${reason})`);
-  const ready = links.map((link) => ({ ...link, from: idOf(link.from), to: idOf(link.to) })).filter(({ from, to }) => from !== to);
   // Replaces what this text gave before. allow_empty, because a text can stop having any links.
-  await put(`sources/${encodeURIComponent(source)}`, { links: ready, allow_empty: true });
-  for (const { from, type, to } of ready) console.log(`${source}: ${from} > ${type} > ${to}`);
+  await put(`sources/${encodeURIComponent(source)}`, { links, allow_empty: true });
+  for (const { from, type, to } of links) console.log(`${source}: ${from} > ${type} > ${to}`);
 }
 ```
 
@@ -110,14 +109,12 @@ def put(path, body):
 
 put("types", {"types": [{"type": t["type"], "description": f"From a {t['from']} to a {t['to']}. {t['description']}"} for t in TYPES]})
 for source, text in TEXTS.items():
-    found = find_links(text, TYPES)
+    found = find_links(text, TYPES, rename=id_of)
     for link in found["left_out"]:
         print(f"{source}: left out {link['from']} > {link['type']} > {link['to']} ({link['reason']})")
-    ready = [{**link, "from": id_of(link["from"]), "to": id_of(link["to"])} for link in found["links"]]
-    ready = [link for link in ready if link["from"] != link["to"]]
     # Replaces what this text gave before. allow_empty, because a text can stop having any links.
-    put(f"sources/{urllib.parse.quote(source, safe='')}", {"links": ready, "allow_empty": True})
-    for link in ready:
+    put(f"sources/{urllib.parse.quote(source, safe='')}", {"links": found["links"], "allow_empty": True})
+    for link in found["links"]:
         print(f"{source}: {link['from']} > {link['type']} > {link['to']}")
 ```
 
@@ -202,7 +199,7 @@ Then check each link. Leave it out if:
 
 ## Keep it right
 
-- **One thing, one id.** If "Acme" and "Acme Parts Ltd" get different ids, answers will miss links. Add other names to `SAME` as you find them. The Things tab at [localhost:9875](http://localhost:9875) lists every id.
+- **One thing, one id.** `rename` turns each name into an id, and gives links that are then the same only once. If you change ids afterwards, remove repeats yourself: local-graph refuses them. If "Acme" and "Acme Parts Ltd" get different ids, answers will miss links. Add other names to `SAME` as you find them. The Things tab at [localhost:9875](http://localhost:9875) lists every id.
 - **When a text changes, run it again.** Its old links are replaced. To save time, only send texts that have changed.
 - **When a text is gone,** remove its links:
 

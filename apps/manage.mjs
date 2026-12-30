@@ -118,9 +118,10 @@ function describe(grants) {
 function keysOf(text, { prefix }) {
   const own = valueOf(text, `${prefix}_API_KEY`);
   const ownRead = valueOf(text, `${prefix}_READ_API_KEY`);
-  const main = own ?? valueOf(text, 'LOCAL_AI_API_KEY') ?? '';
-  const turnedOff = main === '' && own !== undefined && !ownRead;
-  return { main, read: turnedOff ? '' : ownRead ?? valueOf(text, 'LOCAL_AI_READ_API_KEY') ?? '' };
+  const main = own || valueOf(text, 'LOCAL_AI_API_KEY') || '';
+  // Someone chose to need no key.
+  if (/^open$/i.test(main)) return { main: '', read: '' };
+  return { main, read: ownRead ?? valueOf(text, 'LOCAL_AI_READ_API_KEY') ?? '' };
 }
 
 /** Names of collections there are now. Only a help, so it's fine if the tools can't be reached. */
@@ -297,7 +298,7 @@ async function remove(text, lines, apps) {
   const left = lines.filter(line => line.app !== app);
   const after = changeList(text, left);
   const opened = apps.size > 1 ? [] : TOOLS.filter(tool => Object.values(keysOf(text, tool)).every(key => key === '')).map(({ name }) => name);
-  if (opened.length > 0) say(`Careful: this is the last app, and there is no other key. ${opened.join(' and ')} will then need no key, so anyone who can connect can read and change everything.`);
+  if (opened.length > 0) say(`Careful: this is the last app, and there is no other key. ${opened.join(' and ')} will then need no key, so anyone who can connect can read and change everything. If other devices can connect, they won't start until you set a key.`);
   if (!(await agree(`Remove ${app}? Its key stops working. What it stored stays.`))) return say('Nothing was changed.');
   save(text, after);
   say(`${app} was removed.`);

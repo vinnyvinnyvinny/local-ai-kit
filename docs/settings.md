@@ -118,7 +118,7 @@ Its page is at [localhost:9873](http://localhost:9873). [The guide](../pdf/READM
 
 ## API key
 
-By default, only this computer or your app can connect, and no key is needed. `LOCAL_AI_BIND_ADDRESS=0.0.0.0` lets in anyone on your network, so set a key as well. Make one:
+By default, only this computer or your app can connect, and no key is needed. `LOCAL_AI_BIND_ADDRESS=0.0.0.0` lets in anyone on your network. It needs a key as well: without one, the tools don't start. Make one:
 
 <!-- not run by the test -->
 ```bash
@@ -135,7 +135,7 @@ Authorization: Bearer YOUR_KEY
 - To pass it to your app, add `LOCAL_AI_API_KEY=${LOCAL_AI_API_KEY:-}` to its `environment`, as [the example](../example/compose.yaml) does.
 - Whoever has this key can use every service, and read, change and delete all that is stored. To limit an app, give it [a key that can only read](#a-read-only-key), [one that opens a single tool](#a-key-for-each-tool), or [one that opens some collections](#keys-for-some-collections).
 - **It isn't encrypted on its way.** Beyond this computer, use a network you trust, or put a proxy with HTTPS in front.
-- If local-search uses a local-embed outside the kit that has another key, set `SEARCH_EMBED_API_KEY`.
+- If local-search uses a local-embed outside the kit that needs a key, set `SEARCH_EMBED_API_KEY`. The kit's own keys aren't sent there.
 
 [Let other devices connect](README.md#let-other-devices-connect) has the steps.
 
@@ -178,12 +178,14 @@ The names start with `EMBED_`, `GRAPH_`, `SEARCH_`, `SPEAK_` and `TRANSCRIBE_`. 
 - local-search and the demo send each tool the right key by themselves.
 - The document reader always uses `LOCAL_AI_API_KEY`.
 
-**Empty and left out are different.** Leave a tool's own key out, and only the shared ones open it. Empty turns that kind of key off for the tool, including the shared one:
+**To leave a tool open, say so.** `SPEAK_API_KEY=open` means that local-speak needs no key, and that anyone who can connect can do everything there. `LOCAL_AI_API_KEY=open` does that for every tool without a main key of its own.
 
-- **`SPEAK_API_KEY=` leaves local-speak open,** and it needs no key. If it has a `SPEAK_READ_API_KEY` of its own, it is read-only instead.
-- **`GRAPH_READ_API_KEY=` means no read-only key works in local-graph.** Only a main key does.
+**An empty key never opens anything:**
 
-A tool with no key at all is open to anyone who can connect. **With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, that is anyone on your network.** For local-graph and local-search, it includes deleting what is stored. If you set `GRAPH_API_KEY` but no shared key, that is so for the other four tools.
+- **`GRAPH_API_KEY=` is the same as leaving it out.** The shared keys still count.
+- **`GRAPH_READ_API_KEY=` turns the read-only key off in local-graph,** including the shared one. Only a main key works there then.
+
+With `LOCAL_AI_BIND_ADDRESS=0.0.0.0`, anyone on your network can connect. A tool that then has no key, and isn't set to `open`, doesn't start, and its log says why. If you set `GRAPH_API_KEY` but no shared key, that goes for the other four.
 
 ### Keys for some collections
 

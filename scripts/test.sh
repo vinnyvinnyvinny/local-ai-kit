@@ -67,7 +67,7 @@ for address in "$EMBED_PORT/models" "$GRAPH_PORT/collections" "$SEARCH_PORT/coll
 done
 
 echo "== On their own: a tool can have its own key beside the shared one, or none"
-LOCAL_AI_API_KEY=test-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= alone up -d --wait
+LOCAL_AI_API_KEY=test-key GRAPH_API_KEY=graph-key SPEAK_API_KEY=open alone up -d --wait
 status() { curl -s -o /dev/null -w '%{http_code}' "http://localhost:$1" ${2:+-H "authorization: Bearer $2"}; }
 [ "$(status "$GRAPH_PORT/collections" graph-key) $(status "$GRAPH_PORT/collections" test-key) $(status "$GRAPH_PORT/collections")" = "200 200 401" ]
 [ "$(status "$SPEAK_PORT/models")" = 200 ]
@@ -88,12 +88,25 @@ for tool in embed graph search speak transcribe; do allows $tool invalid_api_key
 LOCAL_AI_READ_API_KEY=read-key alone up -d --wait
 for tool in embed graph search speak transcribe; do allows $tool invalid_api_key read_only invalid_api_key; done
 
-echo "== On their own: a tool whose main key is turned off stays open, unless it has its own read-only key"
-LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_API_KEY= GRAPH_API_KEY= TRANSCRIBE_API_KEY= TRANSCRIBE_READ_API_KEY=read-key EMBED_READ_API_KEY= alone up -d --wait
-for tool in speak graph; do allows $tool read_write read_write read_write; done
-allows transcribe invalid_api_key read_only invalid_api_key
+echo "== On their own: an empty main key never opens a tool, only the word \"open\" does"
+LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key SPEAK_API_KEY=open GRAPH_API_KEY= TRANSCRIBE_API_KEY= EMBED_READ_API_KEY= alone up -d --wait
+allows speak read_write read_write read_write
+for tool in graph search transcribe; do allows $tool invalid_api_key read_only read_write; done
 allows embed invalid_api_key invalid_api_key read_write
-allows search invalid_api_key read_only read_write
+
+echo "== On their own: without a key, a tool that other devices can reach doesn't start, unless it is meant to be open"
+alone rm -sf local-graph >/dev/null
+if LOCAL_AI_BIND_ADDRESS=0.0.0.0 GRAPH_API_KEY= alone up -d --wait local-graph 2>/dev/null; then echo "It started without a key"; exit 1; fi
+alone logs local-graph | grep 'Other devices can connect' >/dev/null
+alone rm -sf local-graph >/dev/null
+# Told that others can connect, but only opened to this computer, so that the test lets nobody in.
+image=$(sed -n 's/^ *image: //p' graph/compose.yaml)
+for key in open graph-key; do
+  docker run -d --name "$id-shared" -e BIND_ADDRESS=0.0.0.0 -e API_KEY=$key -p "127.0.0.1:$GRAPH_PORT:9875" "$image" >/dev/null
+  for _ in $(seq 30); do curl -fsS "http://localhost:$GRAPH_PORT/health" >/dev/null 2>&1 && break; sleep 1; done
+  [ "$(status "$GRAPH_PORT/collections")" = "$([ $key = open ] && echo 200 || echo 401)" ]
+  docker rm -f -v "$id-shared" >/dev/null
+done
 
 echo "== On their own: a tool's own keys only work there, and the shared ones work everywhere"
 LOCAL_AI_API_KEY=test-key LOCAL_AI_READ_API_KEY=read-key GRAPH_API_KEY=graph-key GRAPH_READ_API_KEY=graph-read-key alone up -d --wait

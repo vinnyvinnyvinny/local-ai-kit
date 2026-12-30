@@ -26,7 +26,11 @@ const volumes = [];
 for (const [folder, port] of [['embed', 9877], ['graph', 9875], ['search', 9878], ['speak', 9879], ['transcribe', 9876]]) {
   const path = `${folder}/compose.yaml`;
   const ports = `    ports:\n      - "\${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}:\${${folder.toUpperCase()}_PORT:-${port}}:${port}"`;
-  services.push(`${indent(about(path), 2)}\n${section(path, 'services')}\n${ports}`);
+  // Only this file opens ports, so only here can a tool be told whether other devices can connect.
+  const service = swap(section(path, 'services'), '    environment:\n', `    environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=\${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}\n`);
+  services.push(`${indent(about(path), 2)}\n${service}\n${ports}`);
   volumes.push(section(path, 'volumes'));
 }
 

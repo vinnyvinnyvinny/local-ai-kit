@@ -4,7 +4,7 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
-    image: ghcr.io/vinnyvinnyvinny/local-embed:1.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.8.0
     # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
     pull_policy: ${EMBED_PULL:-missing}
@@ -17,13 +17,12 @@ services:
       - EMBED_BATCH_LIMIT=${EMBED_BATCH_LIMIT:-512}
       - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${EMBED_API_KEY+main}${EMBED_READ_API_KEY:+,read}
     mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
     memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s

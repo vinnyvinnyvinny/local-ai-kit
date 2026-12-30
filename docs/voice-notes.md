@@ -29,7 +29,7 @@ It needs Node 22 or newer, but no packages. Get [links.mjs](../links/links.mjs),
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/main/links/links.mjs
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.mjs
 ```
 
 Then save this next to it, as `notes.mjs`:
@@ -115,8 +115,7 @@ async function add(file) {
   if (!text) throw new Error('No words were heard in that recording');
   console.log(`Heard: ${text}\n`);
   await store(id, text);
-  const { links: suggested } = await findLinks(text, TYPES, { url: LLM_URL, model: LLM_MODEL, key: LLM_API_KEY });
-  const links = suggested.map((link) => ({ ...link, from: idOf(link.from), to: idOf(link.to) }));
+  const { links } = await findLinks(text, TYPES, { rename: idOf, url: LLM_URL, model: LLM_MODEL, key: LLM_API_KEY });
   writeFileSync(`${id}.links.json`, JSON.stringify(links, null, 2));
   for (const { from, type, to, note } of links) console.log(`? ${from} > ${type} > ${to}    "${note}"`);
   // Text can only be found once local-search has worked through it.
@@ -125,7 +124,9 @@ async function add(file) {
 }
 
 async function approve(id) {
-  const links = JSON.parse(readFileSync(`${id}.links.json`, 'utf8'));
+  // Correcting a name can make two links the same, which local-graph refuses.
+  const byLink = new Map(JSON.parse(readFileSync(`${id}.links.json`, 'utf8')).map((link) => [JSON.stringify([link.from, link.type, link.to]), link]));
+  const links = [...byLink.values()].filter(({ from, to }) => from !== to);
   await request('PUT', `${GRAPH}/types`, { types: TYPES.map(({ type, description }) => ({ type, description })) });
   // Replaces what this recording gave before. allow_empty, because there may be none left.
   await request('PUT', `${GRAPH}/sources/${encodeURIComponent(id)}`, { links, allow_empty: true });

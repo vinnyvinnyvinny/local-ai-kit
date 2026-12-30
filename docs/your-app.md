@@ -10,12 +10,14 @@ Save this next to your app's code, and take out what you don't need:
 
 ```yaml
 # compose.yaml
+name: my-app # Your data belongs to this name. Without it, the folder's name is used.
+
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search # Brings local-embed with it.
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:graph
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:transcribe
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:speak
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:search # Brings local-embed with it.
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:graph
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:speak
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:pdf
 
 services:
   app:
@@ -39,7 +41,7 @@ services:
 
 The number after `#v` is the kit's version. The tools only change when you change it. This needs Git on the computer that runs it.
 
-To use the kit's sample language model instead of your own while you try things out, also include the `llm` folder, and set `LLM_URL=http://llm:8080/v1`.
+To use the kit's sample language model instead of your own while you try things out, also include the `llm` folder, and set `LLM_URL=http://llm:8080/v1` and `LLM_MODEL=minicpm5-2b`. If you set `LOCAL_AI_API_KEY`, put the same key in `LLM_API_KEY`.
 
 ## 2. Use them from your code
 
@@ -88,15 +90,17 @@ So allow about 6 GB for the five tools, and more for the others. The first figur
 
 - **Don't make a person wait for a web request** while a recording is transcribed or a file is read. Put the job in a queue in your app, answer at once, and show when it's done.
 - **Raise your time limits.** A long recording, scan or answer can take many minutes, and `fetch` in Node gives up after five. [links.mjs](../links/links.mjs) and [the example app](voice-notes.md) show a way around that.
+- **Don't send a recording again because it takes long.** Wait for the answer, with a time limit that is long enough. If your app stops waiting, local-transcribe stops that job too, and a second try starts from the beginning.
 - **New text can't be found at once.** `GET /collections/NAME` in local-search says how many documents are `waiting`.
 
 ### When something fails
 
-Every error from the five tools has a message in `error`, and a fixed name in `code`.
+Every error from the five tools has a message in `error`, and a fixed name in `code`. At addresses that start with `/v1/`, both are inside `error`, as OpenAI has them: `error.message` and `error.code`.
 
 | Status | What to do |
 |---|---|
-| No answer, or `503` | Wait, then try again: the tool or its model is still starting. After a few minutes, tell someone |
+| Can't connect, or `503` | Wait, then try again: the tool or its model is still starting, or it has too much waiting (`queue_full`). After a few minutes, tell someone |
+| Your own time limit ran out | Raise it. Trying again with the same limit gives the same result |
 | `500` or `502` | Try again once or twice |
 | Any other from `400` to `499` | Don't try again. The request has to change |
 
@@ -109,34 +113,60 @@ Every error from the five tools has a message in `error`, and a fixed name in `c
 
 ### Backups
 
-This saves every collection in local-search and local-graph to a file. Run it every day, and copy the files to another computer:
+This saves every collection in local-search and local-graph, and the voices you added to local-speak, in a new folder for each day. Run it every day, and copy the folders to another computer:
 
 ```js
 // backup.mjs
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
-const { SEARCH_URL = 'http://localhost:9878', GRAPH_URL = 'http://localhost:9875', LOCAL_AI_API_KEY } = process.env;
+const { SEARCH_URL = 'http://localhost:9878', GRAPH_URL = 'http://localhost:9875', SPEAK_URL = 'http://localhost:9879', LOCAL_AI_API_KEY } = process.env;
 const headers = LOCAL_AI_API_KEY ? { authorization: `Bearer ${LOCAL_AI_API_KEY}` } : {};
+// A new folder each day, so that today's mistake can't replace yesterday's good copy.
+const folder = `backup-${new Date().toISOString().slice(0, 10)}`;
+mkdirSync(folder, { recursive: true });
+
+async function get(address) {
+  const response = await fetch(address, { headers });
+  if (!response.ok) throw new Error(`${address} answered ${response.status}: ${await response.text()}`);
+  return response;
+}
+function save(name, data) {
+  writeFileSync(`${folder}/${name}`, data);
+  console.log(`Saved ${folder}/${name}`);
+}
 
 for (const [tool, url] of [['search', SEARCH_URL], ['graph', GRAPH_URL]]) {
-  const get = async (path) => {
-    const response = await fetch(url + path, { headers });
-    if (!response.ok) throw new Error(`${url}${path} answered ${response.status}: ${await response.text()}`);
-    return response;
-  };
-  for (const { name } of (await (await get('/collections')).json()).collections) {
-    writeFileSync(`${tool}-${name}.jsonl`, await (await get(`/collections/${name}/export`)).text());
-    console.log(`Saved ${tool}-${name}.jsonl`);
+  for (const { name } of (await (await get(`${url}/collections`)).json()).collections) {
+    save(`${tool}-${name}.jsonl`, await (await get(`${url}/collections/${name}/export`)).text());
   }
 }
+// Without local-speak, take out the rest.
+const { stored } = await (await get(`${SPEAK_URL}/voices`)).json();
+save('voices.json', JSON.stringify(stored, null, 2));
+for (const { id } of stored) save(`voice-${id}.wav`, Buffer.from(await (await get(`${SPEAK_URL}/voices/${id}/recording`)).arrayBuffer()));
 ```
 
 ```bash
 node backup.mjs
 ```
 
-Inside Docker, set `SEARCH_URL=http://local-search:9878` and `GRAPH_URL=http://local-graph:9875`. To put a collection back, see [local-search](search.md#keep-it-up-to-date) and [local-graph](graph.md#keep-it-up-to-date). **Try that once before you need it.** Keep your own recordings, files and app data safe too: the tools only have what you stored in them.
+- Inside Docker, set `SEARCH_URL=http://local-search:9878`, `GRAPH_URL=http://local-graph:9875` and `SPEAK_URL=http://local-speak:9879`.
+- To put a collection back, see [local-search](search.md#keep-it-up-to-date) and [local-graph](graph.md#keep-it-up-to-date). To put a voice back, [add it again](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.10.0/API.md#post-voices) with its recording, and its `name` and `consent` from `voices.json`. **Try that once before you need it.**
+- Delete old folders when you no longer need them. They also have what you have deleted from the tools since, which matters if someone asked you to remove their data or voice.
+- Keep your own recordings, files and app data safe too: the tools only have what you stored in them.
 
 ### Updates
 
-Read [the release notes](https://github.com/vinnyvinnyvinny/local-ai-kit/releases), make a backup, then change the version in your `include` lines and try it on a copy first. The kit hasn't reached 1.0.0, so an update [can still change things](updating.md#what-stays-the-same).
+1. Read [the release notes](https://github.com/vinnyvinnyvinny/local-ai-kit/releases), and make a backup.
+2. **Try the new version on a copy, with another project name.** Copy your app's folder, change the version in the copy's `include` lines, and choose other ports there, if your app has any. Then start the copy:
+
+   ```text
+   docker compose -p my-app-test up -d
+   ```
+
+   **Don't leave out `-p my-app-test`.** The copy has the same `name` as the real one, so without it, Docker would update the real app, with its data.
+3. The copy starts with nothing stored. Put your backup into it, then check that your app still works.
+4. Remove the copy, with what it stored: `docker compose -p my-app-test down -v`. **Check the name first,** as `-v` deletes everything that project stored.
+5. Change the version in the real app's `include` lines, and run `docker compose up -d`.
+
+The kit hasn't reached 1.0.0, so an update [can still change things](updating.md#what-stays-the-same). If a new version of local-search changes how its data is stored, it first saves a copy next to it, and its log says where.

@@ -124,6 +124,7 @@ JSON
 ```json
 {
   "complete": true,
+  "more_steps": false,
   "count": 2,
   "results": [
     {
@@ -196,6 +197,7 @@ curl -sS http://localhost:9875/collections/agent-links/shared \
 ## Reading the answers
 
 - **Check `complete` before you say "all" or "none".** If it is `false`, `stopped_by` says why. `limit`: raise `limit`, up to 10,000. `work`: there was too much to look through, so use fewer `steps` or a narrower `follow`.
+- **`"more_steps": true` means that links lead further than the `steps` you asked for.** `complete` only covers those steps. Before you say "all", ask again with more `steps`, or say how far you looked.
 - **"Complete" means every match among the links it was sent.** It can't know what is missing from them. Say "none are recorded", not "there are none".
 - **Ended links are left out,** and so are ones that haven't started. Add `"any_date": true` to include them.
 
@@ -218,4 +220,4 @@ Names in an address must be encoded, so a space becomes `%20`.
 | `404` | `unknown_thing` | No thing has this id. Use `find` |
 | `404` | `unknown_collection`, `unknown_source` | Check the name with `GET /collections` |
 
-[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-graph/v0.8.0/API.md), including renaming and merging types, and restoring a backup.
+[Every request](https://raw.githubusercontent.com/vinnyvinnyvinny/local-graph/v0.9.0/API.md), including renaming and merging types, and restoring a backup.

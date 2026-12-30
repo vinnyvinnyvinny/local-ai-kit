@@ -16,7 +16,13 @@ A new version of local-embed can change embeddings: its [changelog](https://gith
 
 ## From an older version
 
-**From 0.17 or earlier, if you use local-search:** it updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](search.md#keep-it-up-to-date) first. New collections split long text at its Markdown headings, which finds the right part more often. Those you have don't change, until you [turn that on](https://github.com/vinnyvinnyvinny/local-search/blob/v0.11.0/API.md#put-collectionsname).
+**From 0.18 or earlier, if you left a main key empty,** such as `SPEAK_API_KEY=`, to need no key there: set it to `open` instead. Empty is now the same as left out, so the shared key counts. Before, removing a `#` by mistake could open a tool to everyone.
+
+**From 0.18 or earlier, if other devices can connect** (`LOCAL_AI_BIND_ADDRESS=0.0.0.0`): a tool without any key doesn't start any more. Set `LOCAL_AI_API_KEY`, or set it to `open` to go on without one.
+
+**From 0.18 or earlier, if you set `SEARCH_EMBED_URL`:** the kit's own keys aren't sent to that address any more. If it needs one, set `SEARCH_EMBED_API_KEY`.
+
+**From 0.17 or earlier, if you use local-search:** it updates its stored data, which the kit's older versions then can't open. If you may want to go back, [export your collections](search.md#keep-it-up-to-date) first. New collections split long text at its Markdown headings, which finds the right part more often. Those you have don't change, until you [turn that on](https://github.com/vinnyvinnyvinny/local-search/blob/v0.12.0/API.md#put-collectionsname).
 
 **From 0.17 or earlier, if you use the demo:** its language model is now a part of the kit that your apps can use too, called `llm` instead of `demo-llm`. Remove the old one with `docker compose up -d demo --remove-orphans`, or both stay in memory. The model isn't downloaded again, and your settings still work.
 
@@ -36,13 +42,12 @@ docker compose -p local-ai-kit-demo down -v
 **From 0.13 or earlier, if you set `LOCAL_AI_READ_API_KEY`:** it now works in all five tools, not only local-graph and local-search.
 
 - Whoever has it can now also use local-embed, local-speak and local-transcribe, but not change them. To prevent that, set `EMBED_READ_API_KEY=`, `SPEAK_READ_API_KEY=` and `TRANSCRIBE_READ_API_KEY=`, with nothing after them.
-- If one of those three was open because no main key was set, it now needs this key, and is read-only. To keep it open, turn its main key off, as in `SPEAK_API_KEY=`.
+- If one of those three was open because no main key was set, it now needs this key, and is read-only. To keep it open, set `SPEAK_API_KEY=open`.
 
 **From 0.14 or earlier, if a tool has a key of its own:** the shared keys now work in that tool too. Before, its own key replaced them.
 
 - `LOCAL_AI_API_KEY` can now make changes in a tool that has its own main key, and `LOCAL_AI_READ_API_KEY` can read in one that has its own read-only key.
 - If an app shouldn't have that, give it only the keys of the tools it needs, and then change the shared key it has now.
-- Keys that you left empty, such as `SPEAK_API_KEY=`, work as before.
 
 **To run the kit from `compose.yaml` alone,** you need 0.9 or later.
 

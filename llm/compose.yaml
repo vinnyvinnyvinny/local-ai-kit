@@ -13,6 +13,8 @@ services:
         # Once it's downloaded, it starts without the internet.
         [ -f "$$LLAMA_ARG_MODEL" ] || export LLAMA_ARG_MODEL_URL="$$MODEL_URL"
         # The kit's shared keys, if there are any. It has nothing to change, so either can do everything.
+        # "open" means that someone chose to have none.
+        case "$$SHARED_KEY" in [Oo][Pp][Ee][Nn]) SHARED_KEY=; SHARED_READ_KEY= ;; esac
         keys=$$(printf '%s\n' "$$SHARED_KEY" "$$SHARED_READ_KEY" | sed '/^$$/d' | paste -sd, -)
         [ -z "$$keys" ] || export LLAMA_API_KEY="$$keys"
         # Half of the processor's threads. With all of them, it slows to a crawl whenever anything else is busy.

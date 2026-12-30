@@ -19,26 +19,27 @@ services:
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-embed:
     # Pinned on purpose: a new version can change embeddings.
-    image: ghcr.io/vinnyvinnyvinny/local-embed:1.7.0
+    image: ghcr.io/vinnyvinnyvinny/local-embed:1.8.0
     # 0 turns it off. Also set EMBED_PULL=never to skip downloading its image.
     scale: ${EMBED_COPIES:-1}
     pull_policy: ${EMBED_PULL:-missing}
     volumes:
       - local-embed-models:/data/models
     environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}
       - EMBED_AUTO_DOWNLOAD=${EMBED_AUTO_DOWNLOAD:-true}
       - EMBED_MODEL=${EMBED_MODEL:-nomic-embed-text-v1.5}
       - EMBED_PREWARM=${EMBED_PREWARM:-true}
       - EMBED_BATCH_LIMIT=${EMBED_BATCH_LIMIT:-512}
       - EMBED_MAX_TOKENS=${EMBED_MAX_TOKENS:-4000}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${EMBED_API_KEY+main}${EMBED_READ_API_KEY:+,read}
     mem_limit: ${EMBED_MEMORY_LIMIT:-4g}
     memswap_limit: ${EMBED_MEMORY_LIMIT:-4g}
     stop_grace_period: 30s
@@ -50,7 +51,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-graph
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-graph:
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.9.0
     # 0 turns it off. Also set GRAPH_PULL=never to skip downloading its image.
     scale: ${GRAPH_COPIES:-1}
     pull_policy: ${GRAPH_PULL:-missing}
@@ -58,13 +59,16 @@ services:
       # What your app has stored. Unlike models, it can't be downloaded again.
       - local-graph-data:/data
     environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}
       - GRAPH_TIME_ZONE=${GRAPH_TIME_ZONE:-}
       - GRAPH_MAX_REQUEST_MB=${GRAPH_MAX_REQUEST_MB:-}
       - GRAPH_MAX_IMPORT_MB=${GRAPH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${GRAPH_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
       # Apps' keys, which only open some collections.
@@ -74,8 +78,6 @@ services:
       # next version of the tool won't start with them.
       - APP_KEYS=${GRAPH_APP_KEYS:-}
       - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:-}
-      # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${GRAPH_API_KEY+main}${GRAPH_READ_API_KEY:+,read}
     mem_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     memswap_limit: ${GRAPH_MEMORY_LIMIT:-1g}
     stop_grace_period: 30s
@@ -87,7 +89,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-search
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-search:
-    image: ghcr.io/vinnyvinnyvinny/local-search:0.11.0
+    image: ghcr.io/vinnyvinnyvinny/local-search:0.12.0
     # 0 turns it off. Also set SEARCH_PULL=never to skip downloading its image.
     scale: ${SEARCH_COPIES:-1}
     pull_policy: ${SEARCH_PULL:-missing}
@@ -95,18 +97,23 @@ services:
       # What your app has stored. Unlike models, it can't be downloaded again.
       - local-search-data:/data
     environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}
       - EMBED_URL=${SEARCH_EMBED_URL:-http://local-embed:9877}
-      - EMBED_API_KEY=${SEARCH_EMBED_API_KEY:-${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}}
-      # Used if local-embed has no main key.
-      - EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
+      # Only for a local-embed outside the kit.
+      - EMBED_API_KEY=${SEARCH_EMBED_API_KEY:-}
+      # Only sent to the kit's own local-embed. The second is used if there is no main key.
+      - KIT_EMBED_API_KEY=${EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - KIT_EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       - SEARCH_WORDS_WEIGHT=${SEARCH_WORDS_WEIGHT:-}
       - SEARCH_SHARED_WORDS_WEIGHT=${SEARCH_SHARED_WORDS_WEIGHT:-}
       - SEARCH_MAX_REQUEST_MB=${SEARCH_MAX_REQUEST_MB:-}
       - SEARCH_MAX_IMPORT_MB=${SEARCH_MAX_IMPORT_MB:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${SEARCH_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${SEARCH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
       # Apps' keys, which only open some collections.
@@ -116,8 +123,6 @@ services:
       # next version of the tool won't start with them.
       - APP_KEYS=${SEARCH_APP_KEYS:-}
       - SHARED_APP_KEYS=${LOCAL_AI_APP_KEYS:-}
-      # Which of API_KEY and READ_API_KEY were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${SEARCH_API_KEY+main}${SEARCH_READ_API_KEY:+,read}
     # Lets SEARCH_EMBED_URL use host.docker.internal on Docker Engine too.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -134,7 +139,7 @@ services:
   # https://github.com/vinnyvinnyvinny/local-speak
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-speak:
-    image: ghcr.io/vinnyvinnyvinny/local-speak:1.9.0
+    image: ghcr.io/vinnyvinnyvinny/local-speak:1.10.0
     # 0 turns it off. Also set SPEAK_PULL=never to skip downloading its image.
     scale: ${SPEAK_COPIES:-1}
     pull_policy: ${SPEAK_PULL:-missing}
@@ -142,6 +147,8 @@ services:
       - local-speak-models:/data/models
       - local-speak-voices:/data/voices
     environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}
       - SPEAK_AUTO_DOWNLOAD=${SPEAK_AUTO_DOWNLOAD:-true}
       - SPEAK_MODEL=${SPEAK_MODEL:-}
       - SPEAK_VOICE=${SPEAK_VOICE:-}
@@ -151,13 +158,12 @@ services:
       - SPEAK_SUPERTONIC_STEPS=${SPEAK_SUPERTONIC_STEPS:-}
       - SPEAK_CLONING=${SPEAK_CLONING:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${SPEAK_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${SPEAK_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${SPEAK_API_KEY+main}${SPEAK_READ_API_KEY:+,read}
     mem_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     memswap_limit: ${SPEAK_MEMORY_LIMIT:-4g}
     # Clears up after the programs that models run in.
@@ -171,13 +177,15 @@ services:
   # https://github.com/vinnyvinnyvinny/local-transcribe
   # Keep this name: the service refuses requests sent to a host name it doesn't know.
   local-transcribe:
-    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.5.0
+    image: ghcr.io/vinnyvinnyvinny/local-transcribe:3.6.0
     # 0 turns it off. Also set TRANSCRIBE_PULL=never to skip downloading its image.
     scale: ${TRANSCRIBE_COPIES:-1}
     pull_policy: ${TRANSCRIBE_PULL:-missing}
     volumes:
       - local-transcribe-data:/data
     environment:
+      # With another address and no key, the tool doesn't start.
+      - BIND_ADDRESS=${LOCAL_AI_BIND_ADDRESS:-127.0.0.1}
       - AUTO_DOWNLOAD=${TRANSCRIBE_AUTO_DOWNLOAD:-true}
       - WHISPER_MODEL=${TRANSCRIBE_MODEL:-parakeet-v3}
       - WHISPER_LANGUAGE=${TRANSCRIBE_LANGUAGE:-auto}
@@ -185,13 +193,12 @@ services:
       # Only for telling speakers apart.
       - HF_TOKEN=${HF_TOKEN:-}
       - ALLOWED_HOSTS=${LOCAL_AI_ALLOWED_HOSTS:-}
-      - API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - API_KEY=${TRANSCRIBE_API_KEY:-${LOCAL_AI_API_KEY:-}}
       - READ_API_KEY=${TRANSCRIBE_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
-      # The shared keys work as well as this tool's own, unless its own are empty.
+      # The shared keys work as well as this tool's own. An empty main key counts as left out, but an empty
+      # read-only one turns that kind off here.
       - SHARED_API_KEY=${LOCAL_AI_API_KEY:-}
       - SHARED_READ_API_KEY=${LOCAL_AI_READ_API_KEY:-}
-      # Which of the two were set for this tool alone. If its main one was turned off, it ignores a shared read-only one.
-      - OWN_KEYS=${TRANSCRIBE_API_KEY+main}${TRANSCRIBE_READ_API_KEY:+,read}
     # Enough for every model except whisper-large, which needs about 14g.
     mem_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
     memswap_limit: ${TRANSCRIBE_MEMORY_LIMIT:-6g}
@@ -279,6 +286,8 @@ services:
         # Once it's downloaded, it starts without the internet.
         [ -f "$$LLAMA_ARG_MODEL" ] || export LLAMA_ARG_MODEL_URL="$$MODEL_URL"
         # The kit's shared keys, if there are any. It has nothing to change, so either can do everything.
+        # "open" means that someone chose to have none.
+        case "$$SHARED_KEY" in [Oo][Pp][Ee][Nn]) SHARED_KEY=; SHARED_READ_KEY= ;; esac
         keys=$$(printf '%s\n' "$$SHARED_KEY" "$$SHARED_READ_KEY" | sed '/^$$/d' | paste -sd, -)
         [ -z "$$keys" ] || export LLAMA_API_KEY="$$keys"
         # Half of the processor's threads. With all of them, it slows to a crawl whenever anything else is busy.
@@ -319,11 +328,11 @@ services:
       # Only this computer can connect. Browsers only allow the microphone on localhost or HTTPS.
       - "127.0.0.1:${DEMO_PORT:-9870}:9870"
     environment:
-      - EMBED_API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - GRAPH_API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - SPEAK_API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - EMBED_API_KEY=${EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - GRAPH_API_KEY=${GRAPH_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - SEARCH_API_KEY=${SEARCH_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - SPEAK_API_KEY=${SPEAK_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY:-${LOCAL_AI_API_KEY:-}}
       # Used for the tools that have no main key.
       - EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       - GRAPH_READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
@@ -346,7 +355,7 @@ services:
   apps:
     profiles: [apps]
     # local-graph's image, because it has Node in it, and most people have it already.
-    image: ghcr.io/vinnyvinnyvinny/local-graph:0.8.0
+    image: ghcr.io/vinnyvinnyvinny/local-graph:0.9.0
     entrypoint: ["node", "/apps/manage.mjs"]
     # .env can belong to anyone. It keeps its owner.
     user: "0:0"
@@ -971,9 +980,10 @@ configs:
       function keysOf(text, { prefix }) {
         const own = valueOf(text, `$${prefix}_API_KEY`);
         const ownRead = valueOf(text, `$${prefix}_READ_API_KEY`);
-        const main = own ?? valueOf(text, 'LOCAL_AI_API_KEY') ?? '';
-        const turnedOff = main === '' && own !== undefined && !ownRead;
-        return { main, read: turnedOff ? '' : ownRead ?? valueOf(text, 'LOCAL_AI_READ_API_KEY') ?? '' };
+        const main = own || valueOf(text, 'LOCAL_AI_API_KEY') || '';
+        // Someone chose to need no key.
+        if (/^open$$/i.test(main)) return { main: '', read: '' };
+        return { main, read: ownRead ?? valueOf(text, 'LOCAL_AI_READ_API_KEY') ?? '' };
       }
 
       /** Names of collections there are now. Only a help, so it's fine if the tools can't be reached. */
@@ -1150,7 +1160,7 @@ configs:
         const left = lines.filter(line => line.app !== app);
         const after = changeList(text, left);
         const opened = apps.size > 1 ? [] : TOOLS.filter(tool => Object.values(keysOf(text, tool)).every(key => key === '')).map(({ name }) => name);
-        if (opened.length > 0) say(`Careful: this is the last app, and there is no other key. $${opened.join(' and ')} will then need no key, so anyone who can connect can read and change everything.`);
+        if (opened.length > 0) say(`Careful: this is the last app, and there is no other key. $${opened.join(' and ')} will then need no key, so anyone who can connect can read and change everything. If other devices can connect, they won't start until you set a key.`);
         if (!(await agree(`Remove $${app}? Its key stops working. What it stored stays.`))) return say('Nothing was changed.');
         save(text, after);
         say(`$${app} was removed.`);

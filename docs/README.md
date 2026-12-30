@@ -48,14 +48,14 @@ docker compose up -d local-search
 
 ### Choose what runs, and change settings
 
-Settings go in a file called `.env`, next to `compose.yaml`. This downloads one with every setting listed. Each has a `#` in front, so nothing changes yet:
+Settings go in a file called `.env`, next to `compose.yaml`. This downloads one with every setting listed. Each has a `#` in front, so nothing changes yet. **If you already have a `.env`, don't run this, as it replaces yours:** copy the lines you need [from the list](../.env.example) instead.
 
 <!-- not run by the test -->
 ```bash
 curl -fL -o .env https://github.com/vinnyvinnyvinny/local-ai-kit/releases/latest/download/env.example
 ```
 
-Remove the `#` in front of the ones you want, then run `docker compose up -d` again. For example:
+Remove the `#` in front of the ones you want, fill in their values, then run `docker compose up -d` again. For example:
 
 ```text
 # Leave out local-transcribe, and don't download it.
@@ -108,7 +108,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.18.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:search
 
 services:
   app:
@@ -191,7 +191,7 @@ From another device, use your computer's IP address, and send the key with every
 curl http://192.168.1.20:9878/collections -H 'Authorization: Bearer your-key'
 ```
 
-- **Don't leave out the key.** Without it, anyone on your network can use the services, and read or delete what is stored.
+- **The services don't start without the key,** as anyone on your network could then use them, and read or delete what is stored.
 - **Nothing is encrypted on its way,** including the key. Only do this on a network you trust, or put a proxy with HTTPS in front.
 - **To connect by name instead of IP address,** add the name to `LOCAL_AI_ALLOWED_HOSTS`. Otherwise the answer is error `403`.
 - **The document reader isn't included.** It can only be reached from your computer.

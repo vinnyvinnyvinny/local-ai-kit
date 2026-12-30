@@ -87,6 +87,8 @@ curl http://localhost:9875/collections/shop/shared -H 'Content-Type: application
 
 **Always check `complete`.** `true` means this is every match among the links you sent. `false` means it stopped early, and `stopped_by` says why. local-search works the same way.
 
+**If you want everything, check `more_steps` too.** An answer only covers the `steps` you asked for, and the default is one. `more_steps` is `true` if links lead further than that. Then ask again with more, up to 6.
+
 ## Names and labels
 
 Ids are for your app. To let people search by name, or to filter by kind, describe the things:
@@ -132,6 +134,7 @@ const answer = await send('POST', '/connected', {
   follow: { 'supplied by': 'in', fits: 'out' },
   filter: { kind: 'machine' },
 });
+if (answer.more_steps) console.log('Links lead further than these steps.');
 console.log(answer.complete ? 'All the machines that depend on Acme:' : 'Some of them:');
 for (const { id, name } of answer.results) console.log(`- ${name ?? id}`);
 ```
@@ -168,4 +171,4 @@ curl -f 'http://localhost:9875/collections/shop/import?mode=replace' \
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/v0.8.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-graph/blob/v0.9.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-graph#settings) · [Using it with local-search](https://github.com/vinnyvinnyvinny/local-graph#together-with-the-rest-of-local-ai-kit) · [When something goes wrong](README.md#when-something-goes-wrong)

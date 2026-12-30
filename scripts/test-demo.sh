@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 export LLM_PORT=19874 DEMO_PORT=19870 EMBED_PORT=19877 GRAPH_PORT=19875 SEARCH_PORT=19878 SPEAK_PORT=19879 TRANSCRIBE_PORT=19876
 id="local-ai-kit-demo-test-$$"
 # Some tools have their own key, which the demo should then send them. local-speak has none.
-export LOCAL_AI_API_KEY=test-key EMBED_API_KEY=embed-key GRAPH_API_KEY=graph-key SPEAK_API_KEY= LOCAL_AI_NETWORK="$id"
+export LOCAL_AI_API_KEY=test-key EMBED_API_KEY=embed-key GRAPH_API_KEY=graph-key SPEAK_API_KEY=open LOCAL_AI_NETWORK="$id"
 page="http://localhost:$DEMO_PORT"
 # In a folder of its own, as people download only this file.
 folder=$(mktemp -d)

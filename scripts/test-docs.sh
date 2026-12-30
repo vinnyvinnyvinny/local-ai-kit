@@ -72,6 +72,9 @@ for tool in embed graph search speak transcribe; do
   if grep -rnE "local-$tool/blob/[^/]+/API.md" --include=*.md docs pdf | grep -v "/blob/v$version/"; then echo "These link to another version than $version"; exit 1; fi
 done
 
+# One version of the kit everywhere, for the folders to include and the code to download.
+[ "$(grep -rhoE '(local-ai-kit\.git#v|local-ai-kit/v)[0-9.]+[0-9]' --include=*.md docs pdf agents | grep -oE '[0-9.]+$' | sort -u | wc -l)" = 1 ] || { echo "The guides name different versions of the kit"; exit 1; }
+
 echo "== The answers are what the guides say"
 check() { grep -qi -- "$2" "$work/$1.log" || { cat "$work/$1.log"; echo "$1.md didn't give: $2"; exit 1; }; }
 check README '^Bins go out on Tuesday evening'
@@ -86,7 +89,7 @@ twice links-from-text '^note-1: left out P9 pump > supplied by > Zenith \(not_in
 twice links-from-text '^note-1: left out Acme > fits > X200 dishwasher \(wrong_kind\)'
 twice links-from-text '^note-1: p9 pump > supplied by > acme'
 twice links-from-text '^note-2: q1 filter > fits > x200 dishwasher'
-twice links-from-text '^note-2: q1 filter > supplied by > acme'
+twice links-from-text '^note-2: q1 filter > supplied by > acme' # Once each, though the model says it under two names.
 check links-from-text '"id":"x200 dishwasher"'
 check links-from-text 'Acme Parts Ltd also sells us the Q1 filter'
 check voice-notes '^? garden wall > waits for > bricks'
@@ -95,8 +98,9 @@ check voice-notes '^Answer: The bricks arrive on Thursday'
 check voice-notes '^It was given: monday.mp3#1'
 check voice-notes '^It was given: .*garden wall waits for bricks'
 [ "$(wc -c <"$work/voice-notes/answer.mp3")" -gt 1000 ]
-check your-app '^Saved search-handbook.jsonl'
-check your-app '^Saved graph-workshop.jsonl'
+check your-app '^Saved backup-20[0-9-]*/search-handbook.jsonl'
+check your-app '^Saved backup-20[0-9-]*/graph-workshop.jsonl'
+check your-app '^Saved backup-20[0-9-]*/voices.json'
 check speak 'Saved booking.mp3'
 check embed '^Bins go out on Tuesday evening'
 check embed '^768'
