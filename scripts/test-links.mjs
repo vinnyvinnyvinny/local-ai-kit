@@ -15,7 +15,9 @@ sys.path.insert(0, ${JSON.stringify(folder)})
 from links import find_links, pieces
 job = json.loads(sys.argv[1])
 try:
-    print(json.dumps(pieces(*job["pieces"]) if "pieces" in job else find_links(*job["args"], **job["options"])))
+    same = job.pop("same", None)
+    rename = {"rename": lambda name: same.get(name, name)} if same else {}
+    print(json.dumps(pieces(*job["pieces"]) if "pieces" in job else find_links(*job["args"], **job["options"], **rename)))
 except RuntimeError as error:
     print(json.dumps({"error": str(error)}))
 `;
@@ -35,13 +37,13 @@ await new Promise((done) => server.on('listening', done));
 const url = `http://127.0.0.1:${server.address().port}/v1`;
 
 /** Runs both, and checks that they do the same. */
-async function both(text, types, answer, { pieceSize = 3000, example, key = '' } = {}) {
+async function both(text, types, answer, { pieceSize = 3000, example, key = '', same } = {}) {
   reply = typeof answer === 'function' ? answer : () => ({ content: JSON.stringify(answer) });
   requests = [];
-  const js = await findLinks(text, types, { url, model: 'm', key, pieceSize, example }).catch((error) => ({ error: error.message }));
+  const js = await findLinks(text, types, { url, model: 'm', key, pieceSize, example, rename: same && ((name) => same[name] ?? name) }).catch((error) => ({ error: error.message }));
   const sent = requests;
   requests = [];
-  const py = await python({ args: [text, types], options: { url, model: 'm', key, piece_size: pieceSize, example } });
+  const py = await python({ args: [text, types], same, options: { url, model: 'm', key, piece_size: pieceSize, example } });
   assert.deepEqual(requests, sent);
   if (js.error) assert.equal(py.error?.replace('piece_size', 'pieceSize').slice(0, 45), js.error.slice(0, 45));
   else assert.deepEqual(py, js);
@@ -86,6 +88,14 @@ const either = [{ type: 'waits for', from: 'person', to: ['person', 'company'] }
 const several = await both(TEXT, either, { things: [{ name: 'Ana Bell', kind: 'person' }, { name: 'Raj Bell', kind: 'person' }, { name: 'Mintco', kind: 'company' }], links: [link('Ana Bell', 'waits for', 'Raj Bell'), link('Raj Bell', 'waits for', 'Mintco'), link('Mintco', 'waits for', 'Ana Bell')] });
 assert.deepEqual([several.links.length, several.left_out.length], [2, 1]);
 assert.match(several.sent[0].body.messages[0].content, /Kinds of thing: person, company\n\nTypes of link:\n- waits for: from person to person or company\.\n/);
+
+// Two names for one thing give one link, and a thing is never linked to itself: local-graph refuses both.
+const renamed = await both(TEXT, TYPES, { things: [], links: [
+  link('Ana', 'works for', 'Foxley Ltd'), link('Ana Bell', 'works for', 'Foxley'), link('Ana Bell', 'married to', 'Raj Bell'),
+  link('Raj', 'married to', 'Ana'), link('Ana', 'married to', 'Ana Bell'), link('Ana', 'works for', 'Zenith'),
+] }, { same: { Ana: 'ana', 'Ana Bell': 'ana', Raj: 'raj', 'Raj Bell': 'raj', Foxley: 'foxley', 'Foxley Ltd': 'foxley' } });
+assert.deepEqual(renamed.links.map(({ from, type, to }) => [from, type, to]), [['ana', 'works for', 'foxley'], ['ana', 'married to', 'raj']]);
+assert.deepEqual(renamed.left_out, [{ from: 'Ana', type: 'married to', to: 'Ana Bell', reason: 'same_thing' }, { from: 'Ana', type: 'works for', to: 'Zenith', reason: 'not_in_text' }]);
 
 // An example goes before the text.
 const example = { text: 'Li works for Tarn.', things: [{ name: 'Li', kind: 'person' }], links: [link('Li', 'works for', 'Tarn', 'Li works for Tarn.')] };

@@ -29,7 +29,7 @@ def _words(text):
     return re.findall(r"[^\W_]+", _tidy(text))
 
 
-def find_links(text, types, example=None, piece_size=3000, url=None, model=None, key=None):
+def find_links(text, types, example=None, piece_size=3000, url=None, model=None, key=None, rename=None):
     """Returns {"links": [{from, type, to, note}], "left_out": [{from, type, to, reason}]}.
 
     text: what to read, of any length.
@@ -38,8 +38,10 @@ def find_links(text, types, example=None, piece_size=3000, url=None, model=None,
     example: a text like yours with its answer, as {text, things: [{name, kind}], links: [{quote, from, type, to}]}.
     piece_size: the most characters to send at once.
     url, model, key: the language model. Without them, LLM_URL, LLM_MODEL and LLM_API_KEY are used.
+    rename: a function that gives your id for a name, such as "acme" for both "Acme" and "Acme Parts Ltd".
+        Links that are then the same are given once, as local-graph refuses repeats.
 
-    note is the sentence that shows the link. Names are as in the text.
+    note is the sentence that shows the link. Names are as in the text, or in links, as rename gives them.
     """
     url = url or os.environ.get("LLM_URL") or "http://localhost:9874/v1"
     model = model or os.environ.get("LLM_MODEL") or "minicpm5-2b"
@@ -54,16 +56,17 @@ def find_links(text, types, example=None, piece_size=3000, url=None, model=None,
         for given in answer["links"]:
             link = {end: given[end] for end in ("from", "type", "to")}
             wanted = by_name.get(link["type"], {})
-            ends = [_tidy(link["from"]), _tidy(link["to"])]
+            named = {end: rename(link[end]) if rename else link[end] for end in ("from", "to")}
+            ends = [named[end] if rename else _tidy(named[end]) for end in ("from", "to")]
             if wanted.get("both_ways"):
                 ends.sort()
             link_id = (ends[0], link["type"], ends[1])
-            reason = _problem(link, wanted, kinds, piece)
+            reason = _problem(link, wanted, kinds, piece) or ("same_thing" if ends[0] == ends[1] else None)
             if reason:
                 left_out[link_id] = {**link, "reason": reason}
             elif link_id not in found:
                 both_ways = {"both_ways": True} if wanted.get("both_ways") else {}
-                found[link_id] = {**link, **both_ways, "note": _evidence(piece, given["quote"])[:2000]}
+                found[link_id] = {**link, **named, **both_ways, "note": _evidence(piece, given["quote"])[:2000]}
     # Text can be sent twice where two pieces meet, so a link left out of one may be found in the other.
     return {"links": list(found.values()), "left_out": [link for link_id, link in left_out.items() if link_id not in found]}
 

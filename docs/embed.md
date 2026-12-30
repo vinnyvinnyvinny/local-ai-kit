@@ -105,4 +105,4 @@ With LangChain's `OpenAIEmbeddings`, also set `check_embedding_ctx_length=False`
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-embed/blob/v1.7.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-embed#configuration) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-embed/blob/v1.8.0/API.md) · [Settings](https://github.com/vinnyvinnyvinny/local-embed#configuration) · [When something goes wrong](README.md#when-something-goes-wrong)

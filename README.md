@@ -24,7 +24,7 @@ You're building an app, and one part of it needs AI. The kit gives you that part
 |---|---|---|
 | **A notes app** that finds things however people word them | Split the text, make embeddings, run a vector database, add word search, and redo it all when text changes | Send the text, then the question. It handles the rest |
 | **A chatbot** that answers from your company's documents | Read PDFs and scans, notice pages that didn't work, and find the right passages for the model | The document reader and local-search do this. You add the model and the chat |
-| **A stock system** that must list *every* machine a supplier affects | Run a graph database, write the queries, and work out if the list is complete | Send the links, and ask. Every answer says if it's complete, and shows why each item is there |
+| **A stock system** that must list *every* machine a supplier affects | Run a graph database, write the queries, and work out if the list is complete | Send the links, and ask. Every answer says if it's complete, and if links lead further than you looked, and shows why each item is there |
 | **A meeting recorder** | Convert audio formats, cut up long recordings, run a speech model, and make subtitles | Send the file. You get text, times or subtitles |
 | **An assistant** that talks | Run a speech model, and pick voices and audio formats | Send the text. You get the sound |
 

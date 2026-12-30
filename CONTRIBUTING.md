@@ -11,7 +11,7 @@ The tools have repositories of their own. [CONVENTIONS.md](CONVENTIONS.md) has t
 ## Releases
 
 1. If a tool's version changed, update its version in `agents/README.md`, after checking that its page there is still right, and in the links to its `API.md`. `scripts/test-docs.sh` finds any you miss.
-2. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them.
+2. Change the version in the `include` lines in the guides: `grep -rn '#v' --include=*.md .` finds them. Do the same in the links to `links.mjs` and `links.py`: `grep -rn '/v[0-9.]*/links/' docs`.
 3. Publish a release on GitHub, with a tag such as `v0.14.0`. [A workflow](.github/workflows/release.yml) attaches `compose.yaml` and `env.example`, which is where the install commands get the newest version.
 
 ## Tests

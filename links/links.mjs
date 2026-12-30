@@ -26,10 +26,12 @@ const words = (text) => tidy(text).match(/[\p{L}\p{N}]+/gu) ?? [];
  *   of thing, such as 'person', or lists of them. description and both_ways are optional
  * @param options example: { text, things: [{ name, kind }], links: [{ quote, from, type, to }] }, a text
  *   like yours with its answer. pieceSize: the most characters to send at once. url, model, key: the model
+ *   rename: a function that gives your id for a name, such as 'acme' for both 'Acme' and 'Acme Parts Ltd'.
+ *   Links that are then the same are given once, as local-graph refuses repeats
  * @returns { links: [{ from, type, to, note }], left_out: [{ from, type, to, reason }] }. note is the
- *   sentence that shows the link. Names are as in the text
+ *   sentence that shows the link. Names are as in the text, or in links, as rename gives them
  */
-export async function findLinks(text, types, { example, pieceSize = 3000, url = LLM_URL, model = LLM_MODEL, key = LLM_API_KEY } = {}) {
+export async function findLinks(text, types, { example, rename, pieceSize = 3000, url = LLM_URL, model = LLM_MODEL, key = LLM_API_KEY } = {}) {
   const byName = new Map(types.map((type) => [type.type, type]));
   const found = new Map();
   const left_out = new Map();
@@ -39,11 +41,13 @@ export async function findLinks(text, types, { example, pieceSize = 3000, url = 
     for (const { name, kind } of answer.things) kinds.set(tidy(name), [...(kinds.get(tidy(name)) ?? []), kind]);
     for (const { quote, from, type, to } of answer.links) {
       const { both_ways } = byName.get(type) ?? {};
-      const ends = both_ways ? [tidy(from), tidy(to)].sort() : [tidy(from), tidy(to)];
+      const named = rename ? { from: rename(from), to: rename(to) } : { from, to };
+      const ends = rename ? [named.from, named.to] : [tidy(from), tidy(to)];
+      if (both_ways) ends.sort();
       const id = JSON.stringify([ends[0], type, ends[1]]);
-      const reason = problem({ from, type, to }, byName.get(type), kinds, piece);
+      const reason = problem({ from, type, to }, byName.get(type), kinds, piece) ?? (ends[0] === ends[1] ? 'same_thing' : undefined);
       if (reason) left_out.set(id, { from, type, to, reason });
-      else if (!found.has(id)) found.set(id, { from, type, to, ...(both_ways && { both_ways }), note: evidence(piece, quote).slice(0, 2000) });
+      else if (!found.has(id)) found.set(id, { from: named.from, type, to: named.to, ...(both_ways && { both_ways }), note: evidence(piece, quote).slice(0, 2000) });
     }
   }
   // Text can be sent twice where two pieces meet, so a link left out of one may be found in the other.

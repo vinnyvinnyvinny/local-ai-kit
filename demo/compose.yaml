@@ -13,11 +13,11 @@ services:
       # Only this computer can connect. Browsers only allow the microphone on localhost or HTTPS.
       - "127.0.0.1:${DEMO_PORT:-9870}:9870"
     environment:
-      - EMBED_API_KEY=${EMBED_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - GRAPH_API_KEY=${GRAPH_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - SEARCH_API_KEY=${SEARCH_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - SPEAK_API_KEY=${SPEAK_API_KEY-${LOCAL_AI_API_KEY:-}}
-      - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY-${LOCAL_AI_API_KEY:-}}
+      - EMBED_API_KEY=${EMBED_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - GRAPH_API_KEY=${GRAPH_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - SEARCH_API_KEY=${SEARCH_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - SPEAK_API_KEY=${SPEAK_API_KEY:-${LOCAL_AI_API_KEY:-}}
+      - TRANSCRIBE_API_KEY=${TRANSCRIBE_API_KEY:-${LOCAL_AI_API_KEY:-}}
       # Used for the tools that have no main key.
       - EMBED_READ_API_KEY=${EMBED_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}
       - GRAPH_READ_API_KEY=${GRAPH_READ_API_KEY-${LOCAL_AI_READ_API_KEY:-}}

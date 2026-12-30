@@ -15,6 +15,8 @@ const LINKS = {
   'note-2': [
     // Models often shorten a quote. The guide's code should keep the link, with the real sentence.
     { quote: 'Acme Parts Ltd sells the Q1 filter.', from: 'Q1 filter', type: 'supplied by', to: 'Acme Parts Ltd' },
+    // The same link, with other names for both things. local-graph refuses repeats, so the guide must give it once.
+    { quote: 'Acme Parts Ltd also sells us the Q1 filter.', from: 'The Q1 filter', type: 'supplied by', to: 'Acme' },
     { quote: 'The Q1 filter works in the X200 dishwasher.', from: 'The Q1 filter', type: 'fits', to: 'X200 dishwasher' },
   ],
 };
@@ -28,6 +30,7 @@ function voiceNotes(heard) {
   if (!quote) throw new Error(`The recording is missing: ${heard}`);
   return [
     { quote, from: 'garden wall', type: 'waits for', to: 'bricks' },
+    { quote, from: 'the garden wall', type: 'waits for', to: 'the bricks' }, // The same again, in other words.
     // Made up, so the app should leave it out.
     { quote, from: 'garden wall', type: 'waits for', to: 'Zenith' },
   ];

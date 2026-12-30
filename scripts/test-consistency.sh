@@ -83,6 +83,7 @@ for tool in graph search; do
   expect 'complete, with everything' 200 '.complete == true and (has("stopped_by") | not) and (.results | length) == 3' "${json[@]}" "$ask" -d "{$all}"
   expect 'complete, with exactly the limit' 200 '.complete == true and (has("stopped_by") | not) and (.results | length) == 3' "${json[@]}" "$ask" -d "{$all, \"limit\": 3}"
   expect 'not complete, because of the limit' 200 '.complete == false and .stopped_by == "limit" and (.results | length) == 2' "${json[@]}" "$ask" -d "{$all, \"limit\": 2}"
+  [ $tool = search ] || expect 'more to find with more steps' 200 '.complete == true and .more_steps == false' "${json[@]}" "$url/connected" -d '{"from": "a"}'
   expect 'filters' 200 '[.results[].id] | sort == ["a", "b"]' "${json[@]}" "$ask" -d "{$some}"
   expect 'an unknown field' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d "{$all, \"nonsense\": 1}"
   expect 'a body that is not JSON' 400 "$(code invalid_request)" "${json[@]}" "$ask" -d '{bad'
