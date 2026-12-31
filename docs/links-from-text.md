@@ -17,12 +17,12 @@ One file does the work: it writes the instructions, cuts up long text, and check
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.mjs
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.1/links/links.mjs
 ```
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.py
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.1/links/links.py
 ```
 
 ## 2. Find the links, and store them

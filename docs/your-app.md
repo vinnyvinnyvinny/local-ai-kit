@@ -13,11 +13,11 @@ Save this next to your app's code, and take out what you don't need:
 name: my-app # Your data belongs to this name. Without it, the folder's name is used.
 
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:search # Brings local-embed with it.
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:graph
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:transcribe
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:speak
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:pdf
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:search # Brings local-embed with it.
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:graph
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:transcribe
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:speak
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:pdf
 
 services:
   app:
@@ -151,7 +151,7 @@ node backup.mjs
 ```
 
 - Inside Docker, set `SEARCH_URL=http://local-search:9878`, `GRAPH_URL=http://local-graph:9875` and `SPEAK_URL=http://local-speak:9879`.
-- To put a collection back, see [local-search](search.md#keep-it-up-to-date) and [local-graph](graph.md#keep-it-up-to-date). To put a voice back, [add it again](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.10.0/API.md#post-voices) with its recording, and its `name` and `consent` from `voices.json`. **Try that once before you need it.**
+- To put a collection back, see [local-search](search.md#keep-it-up-to-date) and [local-graph](graph.md#keep-it-up-to-date). To put a voice back, [add it again](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.10.1/API.md#post-voices) with its recording, and its `name` and `consent` from `voices.json`. **Try that once before you need it.**
 - Delete old folders when you no longer need them. They also have what you have deleted from the tools since, which matters if someone asked you to remove their data or voice.
 - Keep your own recordings, files and app data safe too: the tools only have what you stored in them.
 

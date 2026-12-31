@@ -116,4 +116,4 @@ curl -f http://localhost:9879/speak -H 'Content-Type: application/json' \
 
 ## More
 
-[Every request](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.10.0/API.md) · [Models and languages](https://github.com/vinnyvinnyvinny/local-speak#models) · [When something goes wrong](README.md#when-something-goes-wrong)
+[Every request](https://github.com/vinnyvinnyvinny/local-speak/blob/v1.10.1/API.md) · [Models and languages](https://github.com/vinnyvinnyvinny/local-speak#models) · [When something goes wrong](README.md#when-something-goes-wrong)
