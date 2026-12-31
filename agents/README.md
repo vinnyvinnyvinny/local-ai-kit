@@ -188,7 +188,7 @@ Everything on these pages applies to the app's code too. If the app runs in Dock
 ```yaml
 # example-compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:search
 
 services:
   app:

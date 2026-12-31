@@ -29,7 +29,7 @@ It needs Node 22 or newer, but no packages. Get [links.mjs](../links/links.mjs),
 
 <!-- not run by the test -->
 ```bash
-curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.0/links/links.mjs
+curl -O https://raw.githubusercontent.com/vinnyvinnyvinny/local-ai-kit/v0.19.1/links/links.mjs
 ```
 
 Then save this next to it, as `notes.mjs`:

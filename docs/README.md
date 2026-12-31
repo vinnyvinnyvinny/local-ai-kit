@@ -108,7 +108,7 @@ This is a whole app, in two files. Make a new folder, and save this as `compose.
 ```yaml
 # compose.yaml
 include:
-  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.0:search
+  - https://github.com/vinnyvinnyvinny/local-ai-kit.git#v0.19.1:search
 
 services:
   app:
